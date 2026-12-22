@@ -33,7 +33,10 @@ varios entrenadores independientes, cada uno con su propio equipo.
   separada por `coach_id`. Claves usadas: `exercises`, `session-templates`,
   `questionnaire-templates`, `exercise-folders`, `session-folders` (listas de
   carpetas `{id, name}`; cada ejercicio/sesión guarda `folderId`, null = sin
-  carpeta). (Las claves antiguas `assignments` y
+  carpeta), `youtube-settings` ({channel, apiKey}: canal y llave de Google
+  del entrenador para «Importar de YouTube»; los deportistas no la leen
+  porque su regla de lectura solo permite las 3 claves de biblioteca).
+  (Las claves antiguas `assignments` y
   `questionnaire-assignments` siguen ahí solo como copia de seguridad; la
   app ya no las usa.)
 - `athlete_items`: cada sesión o cuestionario asignado es una fila propia.
@@ -88,7 +91,11 @@ varios entrenadores independientes, cada uno con su propio equipo.
 - Entrenador: panel con métricas, gestión de deportistas (editar/dar de
   baja), biblioteca de ejercicios (con carpetas, categorías/etiquetas, filtro
   por etiquetas —deben tener todas las marcadas— y vídeo de YouTube/Vimeo con
-  miniatura), creador de sesiones por bloques con nombre (cada bloque agrupa
+  miniatura; botón «Importar de YouTube»: con la YouTube Data API v3 y la
+  llave del entrenador trae todos los vídeos públicos de su canal, o los
+  que pegue por enlace —sirve para los no listados—, y crea un ejercicio
+  por vídeo con su título, carpeta y etiquetas; los ya importados salen
+  marcados como «Ya está en tu biblioteca»), creador de sesiones por bloques con nombre (cada bloque agrupa
   varios ejercicios, que pueden agruparse en superseries: `blk.supersets`
   = [{id, rounds, rest}] y cada ejercicio de la superserie lleva
   `supersetId`; sus series se rellenan con las rondas pero se pueden cambiar

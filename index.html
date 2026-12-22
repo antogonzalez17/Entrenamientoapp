@@ -230,6 +230,20 @@
   .day-item-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
   .item-actions{display:flex;gap:6px;flex-wrap:wrap;}
   .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  /* Importar de YouTube */
+  .yt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:46vh;overflow-y:auto;padding:2px;margin-bottom:12px;}
+  .yt-item{position:relative;display:flex;flex-direction:column;gap:4px;margin:0;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg-panel-2);cursor:pointer;color:var(--chalk);}
+  .yt-item:has(input:checked){border-color:var(--yellow);box-shadow:var(--glow-red);}
+  .yt-item.is-have{opacity:.55;cursor:default;}
+  .yt-item input{position:absolute;top:10px;left:10px;width:20px;height:20px;accent-color:var(--yellow);z-index:1;}
+  .yt-item img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#000;display:block;}
+  .yt-title{font-size:12.5px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .yt-date{font-size:11px;}
+  .yt-error{color:var(--danger);font-size:13px;}
+  .yt-help{font-size:12.5px;color:var(--chalk-dim);margin-bottom:10px;}
+  .yt-help summary{cursor:pointer;color:var(--chalk);font-weight:600;margin-bottom:6px;}
+  .yt-help ol{padding-left:18px;margin:6px 0;}
+  .yt-help li{margin-bottom:4px;}
   /* Hoja superpuesta para ver una sesión / cuestionario */
   body.no-scroll{overflow:hidden;}
   .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:60;display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:24px 16px;}
@@ -574,6 +588,7 @@ let state = {
   qTemplates: [],
   exerciseFolders: [],
   sessionFolders: [],
+  youtube: {},
   assignments: [],
   qAssignments: []
 };
@@ -652,20 +667,21 @@ function blockSegments(blk){
 }
 
 async function loadAll(){
-  const [exercises, sessionTemplates, qTemplates, items, athletes, exerciseFolders, sessionFolders] = await Promise.all([
+  const [exercises, sessionTemplates, qTemplates, items, athletes, exerciseFolders, sessionFolders, youtube] = await Promise.all([
     loadKey('exercises', []),
     loadKey('session-templates', []),
     loadKey('questionnaire-templates', defaultQuestionnaires()),
     loadItems(),
     loadAthletes(),
     view.role==='coach' ? loadKey('exercise-folders', []) : [],
-    view.role==='coach' ? loadKey('session-folders', []) : []
+    view.role==='coach' ? loadKey('session-folders', []) : [],
+    view.role==='coach' ? loadKey('youtube-settings', {}) : {}
   ]);
   const assignments = items.session, qAssignments = items.questionnaire;
   const migratedExercises = exercises.map(e=>({...e, categories: Array.isArray(e.categories) ? e.categories : (e.category ? [e.category] : [])}));
   const migratedSessionTemplates = sessionTemplates.map(s=>({...s, blocks: migrateBlocks(s.blocks)}));
   const migratedAssignments = assignments.map(a=>({...a, blocks: migrateBlocks(a.blocks)}));
-  state = {athletes, exercises:migratedExercises, sessionTemplates:migratedSessionTemplates, qTemplates, exerciseFolders, sessionFolders, assignments:migratedAssignments, qAssignments};
+  state = {athletes, exercises:migratedExercises, sessionTemplates:migratedSessionTemplates, qTemplates, exerciseFolders, sessionFolders, youtube: youtube||{}, assignments:migratedAssignments, qAssignments};
   loaded = true;
 }
 
@@ -689,7 +705,8 @@ async function persist(key, silent){
   const map = {
     exercises:'exercises', sessionTemplates:'session-templates',
     qTemplates:'questionnaire-templates',
-    exerciseFolders:'exercise-folders', sessionFolders:'session-folders'
+    exerciseFolders:'exercise-folders', sessionFolders:'session-folders',
+    youtube:'youtube-settings'
   };
   return await saveKey(map[key], state[key], silent);
 }
@@ -1376,7 +1393,10 @@ function renderExercises(main){
   main.innerHTML = `
     <div class="section-head">
       <div><h2>Ejercicios</h2><div class="sub">Tu biblioteca reutilizable</div></div>
-      <button class="btn btn-primary" id="addExBtn">+ Añadir ejercicio</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="ytImportBtn">▶ Importar de YouTube</button>
+        <button class="btn btn-primary" id="addExBtn">+ Añadir ejercicio</button>
+      </div>
     </div>
     ${folderBarHtml('exercises')}
     <div class="field"><input type="text" id="exSearchInput" placeholder="Buscar por nombre o etiqueta…" value="${esc(exerciseFilterQuery)}"></div>
@@ -1388,6 +1408,7 @@ function renderExercises(main){
     <div id="exList"></div>
   `;
   document.getElementById('addExBtn').addEventListener('click', ()=>exerciseForm());
+  document.getElementById('ytImportBtn').addEventListener('click', ()=>youtubeImport());
   wireFolderBar(main, 'exercises');
   const clearTags = document.getElementById('clearTags');
   if(clearTags) clearTags.addEventListener('click', ()=>{ exerciseFilterTags = []; renderExercises(main); });
@@ -1447,6 +1468,202 @@ function renderExerciseList(){
     persist('exercises'); render();
   }));
 }
+/* ==================== IMPORTAR DE YOUTUBE ==================== */
+// Usa la API de datos de YouTube con una llave de Google del propio entrenador
+// (guardada en app_data, clave youtube-settings: solo la ve él).
+// - Canal: trae todos los vídeos públicos de su canal.
+// - Enlaces: trae los vídeos que pegue (sirve también para los ocultos / no listados).
+const YT_API = 'https://www.googleapis.com/youtube/v3/';
+async function ytGet(path, params){
+  const key = (state.youtube||{}).apiKey;
+  const qs = new URLSearchParams(Object.assign({key}, params)).toString();
+  let res;
+  try{ res = await fetch(YT_API + path + '?' + qs); }
+  catch(e){ throw new Error('No se ha podido conectar con YouTube. Revisa tu conexión.'); }
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok){
+    const reason = data.error && data.error.errors && data.error.errors[0] && data.error.errors[0].reason;
+    if(res.status===400 && /key/i.test(JSON.stringify(data))) throw new Error('La llave de Google no es válida. Revísala en «Cambiar canal o llave».');
+    if(res.status===403 && reason==='quotaExceeded') throw new Error('Se ha gastado el cupo diario gratuito de YouTube. Prueba mañana.');
+    if(res.status===403) throw new Error('Google no deja usar la llave desde aquí. Comprueba que la llave tiene activada la «YouTube Data API v3» y que permite esta web.');
+    throw new Error('YouTube ha respondido con un error ('+res.status+').');
+  }
+  return data;
+}
+function ytIdFromAny(text){
+  const t = (text||'').trim(); if(!t) return null;
+  if(/^[A-Za-z0-9_-]{11}$/.test(t)) return t;
+  return youTubeId(t);
+}
+// Acepta @usuario, la URL del canal (…/@usuario o …/channel/UC…) o el id UC…
+function parseChannelInput(text){
+  const t = (text||'').trim();
+  const m1 = t.match(/(?:^|\/)(@[A-Za-z0-9._-]+)/); if(m1) return {forHandle:m1[1]};
+  const m2 = t.match(/(UC[A-Za-z0-9_-]{22})/); if(m2) return {id:m2[1]};
+  if(/^[A-Za-z0-9._-]+$/.test(t)) return {forHandle:'@'+t};
+  return null;
+}
+async function ytChannelVideos(onProgress){
+  const q = parseChannelInput(state.youtube.channel);
+  if(!q) throw new Error('No reconozco el canal. Escribe tu @usuario de YouTube o pega la dirección de tu canal.');
+  const ch = await ytGet('channels', Object.assign({part:'contentDetails,snippet'}, q));
+  if(!ch.items || !ch.items.length) throw new Error('No encuentro ese canal en YouTube. Revisa el @usuario.');
+  const uploads = ch.items[0].contentDetails.relatedPlaylists.uploads;
+  const out = []; let pageToken = '';
+  do{
+    const pl = await ytGet('playlistItems', Object.assign({part:'snippet,contentDetails', playlistId:uploads, maxResults:50}, pageToken?{pageToken}:{}));
+    (pl.items||[]).forEach(it=>{
+      const id = it.contentDetails && it.contentDetails.videoId; if(!id) return;
+      const sn = it.snippet||{};
+      if(sn.title==='Private video' || sn.title==='Deleted video') return;
+      out.push({id, title:sn.title||'Vídeo', date:(it.contentDetails.videoPublishedAt||sn.publishedAt||'').slice(0,10)});
+    });
+    pageToken = pl.nextPageToken || '';
+    if(onProgress) onProgress(out.length);
+  } while(pageToken && out.length < 2000);
+  return { title: ch.items[0].snippet.title, videos: out };
+}
+async function ytVideosByIds(ids){
+  const out = [];
+  for(let i=0;i<ids.length;i+=50){
+    const r = await ytGet('videos', {part:'snippet', id: ids.slice(i,i+50).join(',')});
+    (r.items||[]).forEach(v=>out.push({id:v.id, title:v.snippet.title, date:(v.snippet.publishedAt||'').slice(0,10)}));
+  }
+  return out;
+}
+function libraryVideoIds(){ return new Set(state.exercises.map(e=>youTubeId(e.videoUrl)).filter(Boolean)); }
+
+function youtubeImport(){
+  if(!(state.youtube||{}).apiKey){ youtubeSettings(); return; }
+  openModal('Importar de YouTube', `
+    <div class="seg" style="margin-bottom:14px;">
+      <button type="button" class="seg-btn active" data-ytmode="channel">Mi canal</button>
+      <button type="button" class="seg-btn" data-ytmode="links">Pegar enlaces</button>
+    </div>
+    <div id="ytPane"></div>
+    <p style="margin-top:12px;"><button type="button" class="btn btn-ghost btn-sm" id="ytSettings">⚙ Cambiar canal o llave</button></p>
+  `, (body)=>{
+    body.querySelector('#ytSettings').addEventListener('click', youtubeSettings);
+    const pane = body.querySelector('#ytPane');
+    const setMode = mode=>{
+      body.querySelectorAll('[data-ytmode]').forEach(b=>b.classList.toggle('active', b.getAttribute('data-ytmode')===mode));
+      if(mode==='channel') loadChannel(); else showLinks();
+    };
+    body.querySelectorAll('[data-ytmode]').forEach(b=>b.addEventListener('click', ()=>setMode(b.getAttribute('data-ytmode'))));
+    async function loadChannel(){
+      pane.innerHTML = '<p class="meta" id="ytLoading">Buscando los vídeos de tu canal…</p>';
+      try{
+        const r = await ytChannelVideos(n=>{ const l = pane.querySelector('#ytLoading'); if(l) l.textContent = `Buscando los vídeos de tu canal… (${n})`; });
+        showPicker(r.videos, `Canal «${r.title}» · ${r.videos.length} vídeos públicos. Los ocultos (no listados) no salen aquí: añádelos en «Pegar enlaces».`);
+      }catch(e){ pane.innerHTML = `<p class="yt-error">${esc(e.message)}</p>`; }
+    }
+    function showLinks(){
+      pane.innerHTML = `<div class="field"><label>Pega los enlaces de tus vídeos (uno por línea). Sirve también para los vídeos ocultos.</label>
+        <textarea id="ytLinks" rows="6" placeholder="https://youtu.be/...&#10;https://www.youtube.com/watch?v=..."></textarea></div>
+        <button type="button" class="btn btn-primary" id="ytLinksGo">Buscar vídeos</button>`;
+      pane.querySelector('#ytLinksGo').addEventListener('click', async ()=>{
+        const lines = pane.querySelector('#ytLinks').value.split(/\s+/).map(ytIdFromAny).filter(Boolean);
+        const ids = [...new Set(lines)];
+        if(!ids.length){ toast('No encuentro enlaces de YouTube en lo que has pegado.'); return; }
+        pane.innerHTML = '<p class="meta">Buscando los vídeos…</p>';
+        try{
+          const vids = await ytVideosByIds(ids);
+          const missing = ids.length - vids.length;
+          showPicker(vids, `${vids.length} vídeo${vids.length===1?'':'s'} encontrado${vids.length===1?'':'s'}`+(missing?` · ${missing} no se ha${missing>1?'n':''} podido leer (¿privado${missing>1?'s':''} o borrado${missing>1?'s':''}?)`:'')+'.');
+        }catch(e){ pane.innerHTML = `<p class="yt-error">${esc(e.message)}</p>`; }
+      });
+    }
+    function showPicker(videos, info){
+      const have = libraryVideoIds();
+      const sel = new Set();
+      const tags = [];
+      pane.innerHTML = `<p class="meta" style="margin:0 0 10px 0;">${esc(info)}</p>
+        <div class="field"><input type="text" id="ytSearch" placeholder="Buscar por título…"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <label class="check-row" style="margin:0;"><input type="checkbox" id="ytAll"> Marcar todos los que se ven</label>
+          <span class="meta" id="ytCount">0 marcados</span>
+        </div>
+        <div class="yt-grid" id="ytGrid"></div>
+        <div class="yt-opts">
+          ${folderSelectHtml('exercises')}
+          <div class="field"><label>Etiquetas para todos los que importes (opcional)</label><div class="tag-grid" id="ytTags"></div></div>
+        </div>
+        <div class="modal-actions"><button class="btn" id="cancelBtn">Cancelar</button><button class="btn btn-primary" id="ytGo" disabled>Importar</button></div>`;
+      const grid = pane.querySelector('#ytGrid'), search = pane.querySelector('#ytSearch'), go = pane.querySelector('#ytGo');
+      const visible = ()=>{ const q = search.value.trim().toLowerCase(); return videos.filter(v=>!q || v.title.toLowerCase().includes(q)); };
+      const update = ()=>{ pane.querySelector('#ytCount').textContent = `${sel.size} marcado${sel.size===1?'':'s'}`; go.disabled = !sel.size; go.textContent = sel.size ? `Importar ${sel.size} vídeo${sel.size===1?'':'s'}` : 'Importar'; };
+      const paint = ()=>{
+        const list = visible();
+        grid.innerHTML = list.map(v=>`<label class="yt-item ${have.has(v.id)?'is-have':''}">
+            <input type="checkbox" data-ytid="${v.id}" ${sel.has(v.id)?'checked':''} ${have.has(v.id)?'disabled':''}>
+            <img src="https://img.youtube.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy">
+            <span class="yt-title">${esc(v.title)}</span>
+            <span class="meta yt-date">${have.has(v.id)?'Ya está en tu biblioteca':(v.date?fmtDate(v.date):'')}</span>
+          </label>`).join('') || '<p class="meta">Ningún vídeo coincide con la búsqueda.</p>';
+        grid.querySelectorAll('[data-ytid]').forEach(cb=>cb.addEventListener('change', ()=>{ const id = cb.getAttribute('data-ytid'); if(cb.checked) sel.add(id); else sel.delete(id); update(); }));
+      };
+      const paintTags = ()=>{
+        const tw = pane.querySelector('#ytTags');
+        tw.innerHTML = TAG_OPTIONS.map(t=>`<button type="button" class="tag-chip ${tags.includes(t)?'selected':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
+        tw.querySelectorAll('[data-tag]').forEach(c=>c.addEventListener('click', ()=>{ const t = c.getAttribute('data-tag'); const i = tags.indexOf(t); if(i>=0) tags.splice(i,1); else tags.push(t); paintTags(); }));
+      };
+      search.addEventListener('input', paint);
+      pane.querySelector('#ytAll').addEventListener('change', ev=>{ visible().forEach(v=>{ if(have.has(v.id)) return; if(ev.target.checked) sel.add(v.id); else sel.delete(v.id); }); paint(); update(); });
+      pane.querySelector('#cancelBtn').addEventListener('click', closeModal);
+      go.addEventListener('click', async ()=>{
+        const folderId = readFolderSelect(pane);
+        const chosen = videos.filter(v=>sel.has(v.id) && !have.has(v.id));
+        const newEx = chosen.map(v=>({ id:uid('ex'), name:v.title, categories:[...tags], videoUrl:'https://www.youtube.com/watch?v='+v.id, notes:'', folderId: folderId===undefined ? null : folderId }));
+        go.disabled = true; go.textContent = 'Importando…';
+        state.exercises.push(...newEx);
+        const ok = await persist('exercises', true);
+        if(!ok){
+          state.exercises = state.exercises.filter(e=>!newEx.includes(e));
+          go.disabled = false; update();
+          toast('No se han podido guardar los ejercicios. Revisa tu conexión e inténtalo de nuevo.');
+          return;
+        }
+        toast(`${newEx.length} ejercicio${newEx.length===1?'':'s'} creado${newEx.length===1?'':'s'} con su vídeo. Revisa sus nombres y etiquetas cuando quieras.`);
+        closeModal(); render();
+      });
+      paint(); paintTags(); update();
+    }
+    loadChannel();
+  });
+}
+function youtubeSettings(){
+  const yt = state.youtube || {};
+  openModal('Conectar tu YouTube', `
+    <div class="field"><label>Tu canal de YouTube</label><input type="text" id="f_ytChannel" value="${esc(yt.channel||'')}" placeholder="@tuusuario o la dirección de tu canal"></div>
+    <div class="field"><label>Llave de Google (API key)</label><input type="text" id="f_ytKey" value="${esc(yt.apiKey||'')}" placeholder="AIza…" autocomplete="off"></div>
+    <details class="yt-help"><summary>¿Cómo consigo la llave? (10 minutos, gratis)</summary>
+      <ol>
+        <li>Entra en <b>console.cloud.google.com</b> con tu cuenta de Google y crea un proyecto (por ejemplo «AG App»).</li>
+        <li>Busca <b>YouTube Data API v3</b> y pulsa <b>Habilitar</b>.</li>
+        <li>Ve a <b>Credenciales</b> → <b>Crear credenciales</b> → <b>Clave de API</b>, y copia la clave que empieza por <b>AIza</b>.</li>
+        <li>En esa clave, pulsa <b>Editar</b>: en «Restricciones de aplicaciones» elige <b>Sitios web</b> y añade la dirección de tu app (${esc(location.origin)}/*). En «Restricciones de API» elige solo <b>YouTube Data API v3</b>. Guarda.</li>
+      </ol>
+      <p class="meta">Con esas restricciones, aunque alguien viera la llave, solo funcionaría desde tu app y solo para leer YouTube. La llave solo la ves tú; tus deportistas no tienen acceso a ella.</p>
+    </details>
+    <div class="modal-actions"><button class="btn" id="cancelBtn">Cancelar</button><button class="btn btn-primary" id="saveBtn">Guardar y buscar vídeos</button></div>
+  `, (body)=>{
+    body.querySelector('#cancelBtn').addEventListener('click', closeModal);
+    const btn = body.querySelector('#saveBtn');
+    btn.addEventListener('click', async ()=>{
+      const channel = body.querySelector('#f_ytChannel').value.trim();
+      const apiKey = body.querySelector('#f_ytKey').value.trim();
+      if(!parseChannelInput(channel)){ toast('Escribe tu @usuario de YouTube o pega la dirección de tu canal.'); return; }
+      if(!/^AIza[0-9A-Za-z_-]{30,}$/.test(apiKey)){ toast('La llave de Google debe empezar por «AIza». Cópiala entera.'); return; }
+      const prev = state.youtube;
+      state.youtube = { channel, apiKey };
+      btn.disabled = true; btn.textContent = 'Guardando…';
+      const ok = await persist('youtube', true);
+      if(!ok){ state.youtube = prev; btn.disabled = false; btn.textContent = 'Guardar y buscar vídeos'; toast('No se ha podido guardar. Revisa tu conexión.'); return; }
+      youtubeImport();
+    });
+  });
+}
+
 function exerciseForm(id){
   const src = id ? state.exercises.find(x=>x.id===id) : {id:uid('ex'), name:'', categories:[], videoUrl:'', notes:''};
   const e = JSON.parse(JSON.stringify(src));
