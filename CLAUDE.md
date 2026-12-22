@@ -17,6 +17,11 @@ varios entrenadores independientes, cada uno con su propio equipo.
     (es seguro, es la clave pública, no la secreta).
   - Login con email + contraseña (confirmación de email desactivada para
     que el registro sea inmediato).
+  - Plan gratuito: Supabase pausa el proyecto tras ~1 semana sin uso. El
+    workflow `.github/workflows/mantener-supabase-activo.yml` hace una
+    consulta de solo lectura lunes y jueves para evitarlo (lee URL y clave
+    de `index.html`). Ojo: GitHub desactiva los workflows programados de un
+    repo público tras 60 días sin cambios; se reactiva en la pestaña Actions.
 
 ## Modelo de datos (Supabase)
 - `profiles`: cada usuario registrado (entrenador o deportista).
