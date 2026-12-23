@@ -7,7 +7,10 @@ varios entrenadores independientes, cada uno con su propio equipo.
 
 ## Arquitectura
 - **Todo vive en un único archivo**: `index.html` (HTML + CSS + JS vainilla,
-  sin frameworks, sin build step). Así se despliega tal cual.
+  sin frameworks, sin build step). Así se despliega tal cual. Excepción: los
+  archivos para instalarla como app en el móvil, `manifest.webmanifest` y la
+  carpeta `icons/` (generados a partir de `LOGO_SRC`, fondo #07070A). No hay
+  service worker.
 - **Hosting**: Netlify, desplegado automáticamente desde este repo de GitHub
   (`antogonzalez17/Entrenamientoapp`) cada vez que se hace push a `main`.
 - **Base de datos y autenticación**: Supabase (proyecto "AthleteApp").
@@ -53,6 +56,23 @@ varios entrenadores independientes, cada uno con su propio equipo.
     equipo. Un deportista no ve las fichas de sus compañeros.
 - Los cambios de base de datos se guardan como `.sql` en la carpeta
   `supabase/` y se ejecutan a mano en el SQL Editor de Supabase.
+
+## Privacidad y cuentas
+- Al registrarse hay que marcar la aceptación de la política de privacidad
+  (`PRIVACY_HTML`, `PRIVACY_VERSION`); se guarda en `user_metadata`
+  (`privacy_accepted_at`, `privacy_version`). Texto base: debe revisarlo
+  Antonio con asesoramiento legal.
+- «¿Olvidaste tu contraseña?»: `resetPasswordForEmail` con `redirectTo` =
+  dirección de la app; al volver con `type=recovery` se pide la nueva. En
+  Supabase (Authentication → URL Configuration) la Site URL / Redirect URLs
+  deben incluir la dirección de Netlify.
+- «Borrar mi cuenta» (Opciones, solo deportistas): llama a la función SQL
+  `delete_my_account()` (supabase/3-privacidad-y-seguridad.sql), que borra
+  sus filas de `athlete_items`, su perfil y su usuario.
+- Un trigger impide cambiar `role`, `coach_id` o `id` de un perfil desde la app.
+- Las notas del entrenador sobre cada deportista van en app_data
+  `athlete-notes` ({athleteId: texto}), no en `profiles.notes` (que el
+  deportista puede leer); al entrar, la app mueve las antiguas y vacía la ficha.
 
 ## Cómo funciona el acceso (sin paneles de admin)
 - No hay un panel para "añadir deportistas" manualmente: se registran
@@ -119,7 +139,9 @@ varios entrenadores independientes, cada uno con su propio equipo.
   deportista bloqueada) / Asignar a otro (copia sin lo marcado) / Eliminar. Desde "Deportistas", botón "Planificación" que abre
   la planificación filtrada por ese deportista. Seguimiento de lo completado, sección
   "Compartir" con los dos enlaces de invitación.
-- Deportista: su semana con lo asignado, detalle de sesión (marcar
+- Deportista: pantalla «Hoy» al entrar (saludo, lo de hoy en tarjetas
+  grandes con «Empezar sesión» / «Responder», tira de la semana, aviso para
+  instalarla en el móvil que se puede ocultar), su semana con lo asignado, detalle de sesión (marcar
   bloques/ejercicios hechos, dejar RPE y comentarios, reproductor de
   vídeo incrustado), responder cuestionarios, historial.
 - Ver una sesión/cuestionario (deportista o entrenador) se abre en una
