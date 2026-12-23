@@ -188,7 +188,8 @@ varios entrenadores independientes, cada uno con su propio equipo.
   suman), `weekMetrics` (lunes-domingo: suma, media, DE n-1, monotonía,
   strain, peaje; estado Cerrada / Sin cerrar / En curso / Prevista),
   `acwrOn` (7 d / (28 d / 4), desde el día 28 del plan; series total, pf y
-  dep), `athleteLoad` (avisos: monotonía > 2 y |Δ| > 25 % solo en semanas
+  dep; el plan empieza en `inicioPlan`: la primera sesión con carga
+  calculable o un descanso, no una sesión suelta sin RPE ni minutos), `athleteLoad` (avisos: monotonía > 2 y |Δ| > 25 % solo en semanas
   cerradas; ACWR < 0,8 o > 1,5). Sesiones antiguas sin tipo = PF Amarillo.
   Coeficientes y eje (cruda/ponderada) en Opciones del entrenador → app_data
   `load-settings` (el deportista usa los de por defecto y la cruda).
@@ -231,6 +232,10 @@ varios entrenadores independientes, cada uno con su propio equipo.
   lesión activa. Salen en «Estado del equipo» y en «Progreso».
   Los deportistas no leen perfiles ni planes de semana (su regla de
   lectura solo permite las claves de biblioteca).
+- Apartado «Carga» en el menú del entrenador (`renderLoadSection`): selector
+  de deportista y su ficha «Progreso» dentro de la página. En móvil (<700px)
+  las tablas de semanas y de readiness se ven como tarjetas (`.m-cards`;
+  la tabla es `.d-table`) y los avisos largos saltan de línea.
 - Panel: tabla «Estado del equipo»; ficha «Progreso» (`athleteProgress`)
   con gráficas SVG propias (`weeklyLoadChart` registrado/previsto,
   `acwrChart` 3 series con banda 0,8-1,5) y tabla de semanas; el historial
