@@ -70,6 +70,16 @@ varios entrenadores independientes, cada uno con su propio equipo.
   `delete_my_account()` (supabase/3-privacidad-y-seguridad.sql), que borra
   sus filas de `athlete_items`, su perfil y su usuario.
 - Un trigger impide cambiar `role`, `coach_id` o `id` de un perfil desde la app.
+- «Tus datos» (Opciones): el entrenador descarga una copia completa
+  (.json, sin la llave de Google), las sesiones y el readiness (CSV para
+  Excel: `;`, coma decimal, BOM); el deportista, sus datos (.json) y sus
+  sesiones (CSV). No hay restaurar desde copia.
+- `purgeFormerAthletes`: al entrar el entrenador (y al dar de baja), se
+  borran notas, perfil y planes de semana de deportistas que ya no están
+  en su equipo; solo si la lista del equipo se cargó bien
+  (`athletesLoadOk`), para no borrar nada por un fallo de red.
+- Política de privacidad versión 2: añade lo que anota el entrenador y
+  los menores de 14 años (consentimiento de padre/madre/tutor).
 - Las notas del entrenador sobre cada deportista van en app_data
   `athlete-notes` ({athleteId: texto}), no en `profiles.notes` (que el
   deportista puede leer); al entrar, la app mueve las antiguas y vacía la ficha.
