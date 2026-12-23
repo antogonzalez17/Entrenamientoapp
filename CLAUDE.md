@@ -83,9 +83,14 @@ varios entrenadores independientes, cada uno con su propio equipo.
     deportista de ese entrenador.
   - `?invite=coach` → quien se registre se convierte en un entrenador
     nuevo e independiente, con su propio equipo.
-- Sin ningún `?invite=` en la URL, se muestra login normal, con la opción
-  de "crear cuenta de entrenador" (para el primer entrenador que no tiene
-  invitación de nadie).
+- Sin ningún `?invite=` en la URL, la entrada pregunta «¿Cómo entras?»:
+  «Soy deportista» / «Soy entrenador» (`loginRole`, recordado en
+  `localStorage` `ap-login-role`). Solo orienta los textos: el deportista
+  ve «pídele el enlace a tu entrenador», el entrenador ve «Crear cuenta».
+  Si elige el botón equivocado entra igual a su cuenta y se le avisa.
+- Seguridad: todo texto escrito por usuarios (nombres, notas…) que acabe
+  en HTML pasa por `esc()`, también en títulos de ventanas (`openModal`
+  no lo limpia: hay que pasarle el título ya limpio).
 
 ## Diseño
 - Paleta: negro / rojo / blanco (variables CSS `--bg`, `--yellow` (rojo
