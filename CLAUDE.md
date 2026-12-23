@@ -9,8 +9,12 @@ varios entrenadores independientes, cada uno con su propio equipo.
 - **Todo vive en un único archivo**: `index.html` (HTML + CSS + JS vainilla,
   sin frameworks, sin build step). Así se despliega tal cual. Excepción: los
   archivos para instalarla como app en el móvil, `manifest.webmanifest` y la
-  carpeta `icons/` (generados a partir de `LOGO_SRC`, fondo #07070A). No hay
-  service worker.
+  carpeta `icons/` (generados a partir de `LOGO_SRC`, fondo #07070A), y
+  `guia-deportista.pdf` (guía de uso para deportistas, diseñada por
+  Antonio; `GUIDE_URL`). Se enlaza en «Hoy» y «Opciones» del deportista, en
+  «Compartir» del entrenador y en el mensaje de invitación. Si cambia algo
+  de la parte del deportista, avisar a Antonio de que la guía puede quedar
+  desfasada. No hay service worker.
 - **Hosting**: Netlify, desplegado automáticamente desde este repo de GitHub
   (`antogonzalez17/Entrenamientoapp`) cada vez que se hace push a `main`.
 - **Base de datos y autenticación**: Supabase (proyecto "AthleteApp").
