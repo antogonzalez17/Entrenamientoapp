@@ -232,6 +232,10 @@ varios entrenadores independientes, cada uno con su propio equipo.
   lesión activa. Salen en «Estado del equipo» y en «Progreso».
   Los deportistas no leen perfiles ni planes de semana (su regla de
   lectura solo permite las claves de biblioteca).
+- Apartado «Carga» en el menú del entrenador (`renderLoadSection`): selector
+  de deportista y su ficha «Progreso» dentro de la página. En móvil (<700px)
+  las tablas de semanas y de readiness se ven como tarjetas (`.m-cards`;
+  la tabla es `.d-table`) y los avisos largos saltan de línea.
 - Panel: tabla «Estado del equipo»; ficha «Progreso» (`athleteProgress`)
   con gráficas SVG propias (`weeklyLoadChart` registrado/previsto,
   `acwrChart` 3 series con banda 0,8-1,5) y tabla de semanas; el historial
