@@ -174,8 +174,16 @@ varios entrenadores independientes, cada uno con su propio equipo.
   (`decision`); el entrenador puede añadir (con fecha atrasada), editar y
   borrar respuestas desde la ficha «Progreso». Los cuestionarios antiguos
   tipo 'wellness' se quedan en el historial pero no cuentan.
-  Pendiente: fase C (fuerza, Long Force, pieza) y D (perfil y plantilla
-  semanal).
+  Fase C hecha: en cada sesión (plantilla y día), solo en Preparación
+  Física, `fuerza` (FUERZAS), `longForce` (LONG_FORCE), `submetodo` (solo
+  HIIT/HIIT+, se preselecciona el primero y sugiere los minutos de
+  referencia; se vacía con otros métodos) y `pieza` (PIEZAS). null = «Sin
+  elegir»; las opciones «Sin…» son decisiones explícitas. Bloqueadas en
+  Deporte, Competición y Descanso. No alteran la carga. `contenidoDia(a)`
+  da el resumen corto. Pendiente: «hereda la fuerza dominante de la
+  semana» (llega con la fase D).
+  Pendiente: fase D (perfil del deportista, plantilla semanal según
+  disponibilidad, fase/ATR y fuerza dominante de la semana).
 - Panel: tabla «Estado del equipo»; ficha «Progreso» (`athleteProgress`)
   con gráficas SVG propias (`weeklyLoadChart` registrado/previsto,
   `acwrChart` 3 series con banda 0,8-1,5) y tabla de semanas; el historial

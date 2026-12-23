@@ -244,6 +244,11 @@
   /* Carga: campos, chips de impacto y tablas */
   .load-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
   .load-fields select:disabled,.load-fields input:disabled{opacity:.6;}
+  .content-fields{margin-top:4px;}
+  .content-fields.is-off .load-fields{opacity:.55;}
+  .field-hint{font-size:11.5px;color:var(--chalk-faint);margin-top:4px;line-height:1.35;}
+  p.field-hint{margin:0;}
+  @media(max-width:760px){ .load-fields{grid-template-columns:1fr 1fr;} }
   .imp-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;}
   .imp-chip::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--imp);}
   .day-item[style*="--imp"]:not(.is-q){border-left:4px solid var(--imp);}
@@ -1426,7 +1431,38 @@ function wireLoadFields(body, s){
     const rest = t==='Descanso';
     rpeT.disabled = rest; dur.disabled = rest;
     if(rest){ rpeT.value = ''; dur.value = ''; }
+    // Fuerza, Long Force y pieza solo aplican a Preparación Física
+    const box = body.querySelector('#contentFields');
+    if(box){
+      const off = t!=='Preparación Física';
+      box.querySelectorAll('select').forEach(x=>{ x.disabled = off; });
+      box.classList.toggle('is-off', off);
+      body.querySelector('#h_content').textContent = off ? (rest ? 'En Descanso no se programa fuerza, Long Force ni pieza.' : 'En Deporte y Competición no aplican fuerza, Long Force ni pieza.') : 'Las tres opciones «Sin…» son decisiones independientes y no cambian la carga.';
+    }
   };
+  // Long Force: submétodo solo con HIIT y HIIT+; al elegirlo se sugieren los minutos (se pueden cambiar)
+  const lfSel = body.querySelector('#f_longForce'), subSel = body.querySelector('#f_submetodo'), fSel = body.querySelector('#f_fuerza');
+  if(lfSel){
+    const hint = (id, txt)=>{ const h = body.querySelector(id); if(h) h.textContent = txt; };
+    const syncSub = (fromUser)=>{
+      const lf = lfSel.value, list = SUBMETODOS[lf];
+      body.querySelector('#w_submetodo').hidden = !list;
+      if(list){
+        const keep = list.some(x=>x.k===subSel.value) ? subSel.value : (!fromUser && list.some(x=>x.k===s.submetodo) ? s.submetodo : list[0].k);
+        subSel.innerHTML = list.map(x=>`<option ${x.k===keep?'selected':''}>${x.k}</option>`).join('');
+        const it = list.find(x=>x.k===subSel.value);
+        hint('#h_submetodo', it ? it.desc+' · referencia '+it.min+' min' : '');
+        if(fromUser && it && !rpeT.disabled) dur.value = it.min;
+      } else { subSel.innerHTML = ''; hint('#h_submetodo',''); }
+      const info = LONG_FORCE_INFO[lf];
+      hint('#h_longForce', info ? info.d+' · '+info.se+' · RPE de referencia '+info.rpe : '');
+    };
+    lfSel.addEventListener('change', ()=>syncSub(true));
+    subSel.addEventListener('change', ()=>{ const it = (SUBMETODOS[lfSel.value]||[]).find(x=>x.k===subSel.value); if(it){ body.querySelector('#h_submetodo').textContent = it.desc+' · referencia '+it.min+' min'; if(!rpeT.disabled) dur.value = it.min; } });
+    const syncF = ()=>{ const se = SISTEMA_ENERGETICO[fSel.value]; body.querySelector('#h_fuerza').textContent = se ? 'Sistema energético: '+se : ''; };
+    fSel.addEventListener('change', syncF);
+    syncSub(false); syncF();
+  }
   tipoSel.addEventListener('change', sync);
   impSel.addEventListener('change', ()=>{ if(tipoSel.value==='Preparación Física') pfImpact = impSel.value; sync(); });
   sync();
@@ -1439,7 +1475,12 @@ function readLoadFields(body){
   const duration = tipo==='Descanso' ? 0 : (dv==='' ? null : Number(dv));
   if(rpeTarget!=null && (!Number.isInteger(rpeTarget) || rpeTarget<0 || rpeTarget>10)) return { error:'El RPE objetivo va de 0 a 10.' };
   if(duration!=null && (duration<0 || duration>300)) return { error:'Los minutos van de 0 a 300.' };
-  return { values:{ tipo, impacto, rpeTarget, duration } };
+  const pf = tipo==='Preparación Física', val = id=>{ const el = body.querySelector(id); return el && el.value ? el.value : null; };
+  const longForce = pf ? val('#f_longForce') : null;
+  return { values:{ tipo, impacto, rpeTarget, duration,
+    fuerza: pf ? val('#f_fuerza') : null, longForce,
+    submetodo: pf && SUBMETODOS[longForce] ? val('#f_submetodo') : null,
+    pieza: pf ? val('#f_pieza') : null } };
 }
 
 /* ==================== DOMINIO · CARGA ==================== */
@@ -1452,6 +1493,40 @@ const IMPACTO_COLOR = { Verde:'#3f9142', Amarillo:'#d9a521', Rojo:'#cf2e2e', Dep
 const PEAJE = { Verde:1, Amarillo:2, Rojo:3, Deporte:3, 'Competición':3.5, Descanso:0 };
 const COEF_DEFECTO = { pfVerde:0.90, pfAmarillo:1.00, pfRojo:1.15, deporte:1.30, compet:1.50 };
 const UMBRALES = { monotonia:2.0, deltaSemanal:0.25, acwrMin:0.8, acwrMax:1.5 };
+// Contenido del día (apartados 4 y 5). Las opciones «Sin…» son decisiones y no alteran la carga.
+const FUERZAS = ['Low Force','Low+High','High Force','High+Fast','Fast Force','Fast+High (contraste)','Sin trabajo de fuerza'];
+const SISTEMA_ENERGETICO = { 'Low Force':'Oxidativo', 'Low+High':'Oxidativo–Glucolítico (transición)', 'High Force':'Glucolítico', 'High+Fast':'Glucolítico', 'Fast Force':'ATP–PC', 'Fast+High (contraste)':'ATP–PC' };
+const LONG_FORCE = ['LISS','LICT','MICT','MIIT','HIIT','HIIT+','Sin trabajo Long Force'];
+const LONG_FORCE_INFO = {
+  LISS:   { d:'Low Intensity Steady State · continuo a baja intensidad y ritmo constante (LSD)', nm:'Low Force', se:'Oxidativo', rpe:'3-5' },
+  LICT:   { d:'Low Intensity Continuous Training · circuitos de resistencia muscular, acumulación de volumen', nm:'Low Force', se:'Oxidativo', rpe:'3-5' },
+  MICT:   { d:'Moderate Intensity Continuous Training · tempo runs, continuo sin superar umbral', nm:'Low/High Force', se:'Transición aeróbico-glucolítica', rpe:'6-7' },
+  MIIT:   { d:'Moderate Intensity Interval Training · series de umbral con recuperación', nm:'Low/High Force', se:'Transición aeróbico-glucolítica', rpe:'6-7' },
+  HIIT:   { d:'High Intensity Interval Training', nm:'High Force', se:'Glucolítico (láctico)', rpe:'8-9' },
+  'HIIT+':{ d:'Interválico y repetido de muy alta intensidad', nm:'Fast Force', se:'ATP-PC (aláctico)', rpe:'9-10' }
+};
+const SUBMETODOS = {
+  HIIT: [
+    { k:'LI · Long Intervals',  desc:'Series de más de 60 s a alta intensidad, con recuperación',  min:30 },
+    { k:'SI · Short Intervals', desc:'Series de menos de 60 s a alta intensidad, con recuperación', min:25 }
+  ],
+  'HIIT+': [
+    { k:'SIT → RLS', desc:'Repeated Long Sprint · sprints de 15" a 30" o más', min:25 },
+    { k:'RST → RSS', desc:'Repeated Short Sprint · sprints de 3" a 10"', min:20 },
+    { k:'HICT',      desc:'High Intensity Continuous Training · p. ej. bici con resistencia extremadamente alta, 10-20 min', min:15 }
+  ]
+};
+const PIEZAS = ['Fundamentos','Repeated HIT','Heavy Lifts','Jump & Throw','Sin pieza'];
+// Resumen corto del contenido del día (para fichas y tablas)
+function contenidoDia(a){
+  const t = tipoDe(a);
+  if(t!=='Preparación Física') return '';
+  const parts = [];
+  if(a.fuerza) parts.push(a.fuerza);
+  if(a.longForce) parts.push(a.longForce + (a.submetodo ? ' ('+a.submetodo+')' : ''));
+  if(a.pieza) parts.push(a.pieza);
+  return parts.join(' · ');
+}
 // Sesiones antiguas sin clasificar: Preparación Física · Amarillo (coeficiente 1,00)
 function tipoDe(a){ return TIPOS.includes(a && a.tipo) ? a.tipo : 'Preparación Física'; }
 function impactoEfectivo(tipo, impacto){
@@ -2475,7 +2550,8 @@ function renderSessionTemplates(main){
     <div class="list-row">
       <div>
         <strong>${esc(s.name)}</strong>${s.focus? ' <span class="badge badge-type">'+esc(s.focus)+'</span>':''}${folderSel.sessions==='all' && folderOf('sessions', s) ? ` <span class="meta">· 📁 ${esc(state.sessionFolders.find(f=>f.id===s.folderId).name)}</span>` : ''}
-        <div class="meta">${(s.blocks||[]).length} bloque(s) · ${exCount} ejercicio(s)</div>
+        <div class="meta">${impactChip(s)} ${(s.blocks||[]).length} bloque(s) · ${exCount} ejercicio(s)${s.duration?' · '+s.duration+' min':''}${s.rpeTarget!=null?' · RPE obj. '+s.rpeTarget:''}</div>
+        ${contenidoDia(s)?`<div class="meta" style="font-size:11.5px;margin-top:2px;">${esc(contenidoDia(s))}</div>`:''}
       </div>
       <div class="actions">
         <button class="btn btn-sm" data-edit="${s.id}">Editar</button>
@@ -2511,6 +2587,16 @@ function sessionForm(id, onSaved, opts){
       <div class="field"><label>RPE objetivo (0-10)</label><input type="number" min="0" max="10" step="1" id="f_rpeTarget" value="${esc(s.rpeTarget??'')}"></div>
       <div class="field"><label>Minutos (0-300)</label><input type="number" min="0" max="300" id="f_duration" value="${esc(s.duration??'')}" placeholder="p. ej. 60"></div>
     </div>
+    <fieldset class="content-fields" id="contentFields">
+      <legend>Contenido del día</legend>
+      <div class="load-fields">
+        <div class="field"><label>Fuerza del día</label><select id="f_fuerza"><option value="">— Sin elegir —</option>${FUERZAS.map(f=>`<option ${s.fuerza===f?'selected':''}>${f}</option>`).join('')}</select><div class="field-hint" id="h_fuerza"></div></div>
+        <div class="field"><label>Long Force</label><select id="f_longForce"><option value="">— Sin elegir —</option>${LONG_FORCE.map(f=>`<option ${s.longForce===f?'selected':''}>${f}</option>`).join('')}</select><div class="field-hint" id="h_longForce"></div></div>
+        <div class="field" id="w_submetodo"><label>Submétodo</label><select id="f_submetodo"></select><div class="field-hint" id="h_submetodo"></div></div>
+        <div class="field"><label>Pieza</label><select id="f_pieza"><option value="">— Sin elegir —</option>${PIEZAS.map(f=>`<option ${s.pieza===f?'selected':''}>${f}</option>`).join('')}</select></div>
+      </div>
+      <p class="field-hint" id="h_content"></p>
+    </fieldset>
     ${opts.hideFolder ? '' : folderSelectHtml('sessions', (id || opts.data) ? folderOf('sessions', s) : undefined)}
     <label>Bloques de la sesión</label>
     <div id="blocksContainer"></div>
@@ -2943,6 +3029,7 @@ function assignmentCard(kind, id, fromDate){
       </div>
       <div class="field"><label>Fecha programada</label><input type="date" id="f_asg_date" value="${a.date}"></div>
       ${isS && (a.focus || a.duration) ? `<p class="meta" style="margin:0 0 8px 0;">${[a.focus?'Enfoque: '+esc(a.focus):'', a.duration?'Duración prevista: '+esc(a.duration)+' min':''].filter(Boolean).join(' · ')}</p>` : ''}
+      ${isS && contenidoDia(a) ? `<p class="meta" style="margin:0 0 6px 0;">${esc(contenidoDia(a))}</p>` : ''}
       ${isS ? (()=>{ const c = cargaSesion(a, loadCfg().coefs); return `<p class="meta" style="margin:0 0 8px 0;">${impactChip(a)} ${c.tipo==='Descanso' ? 'Carga 0' : c.missing ? 'Sin carga calculable (falta RPE objetivo o minutos)' : `${c.registered?'Carga':'Carga prevista'}: <b>${fmtN(c.raw)}</b> UA cruda · <b>${fmtN(c.weighted)}</b> UA ponderada (×${fmtN(c.coef,2)}) · peaje ${fmtN(c.peaje,1)} · RPE ${c.registered?'':'objetivo '}${fmtN(c.rpe)} × ${fmtN(c.mins)} min`}</p>`; })() : ''}
       ${isS && done && (a.rpe!=null || a.athleteNotes) ? `<p class="meta" style="margin:0 0 8px 0;">${a.rpe!=null?'RPE '+esc(a.rpe):''}${a.rpe!=null && a.athleteNotes?' · ':''}${a.athleteNotes?'«'+esc(a.athleteNotes)+'»':''}</p>` : ''}
       <div class="asg-actions">
@@ -3139,7 +3226,7 @@ function editAssignedSession(id){
       Aplicar también estos cambios a la sesión «${esc(tpl.name)}» de la pestaña Sesiones</label>
       <p class="meta" style="font-size:11.5px;margin:4px 0 0 0;">Lo ya asignado en otros días no cambia.</p>` : '';
   sessionForm(null, null, {
-    data: { id:a.id, name:a.templateName, focus:a.focus||'', duration:a.duration??null, tipo:tipoDe(a), impacto:a.impacto, rpeTarget:a.rpeTarget??null, notes: a.notes ?? (tpl ? tpl.notes||'' : ''), blocks:a.blocks },
+    data: { id:a.id, name:a.templateName, focus:a.focus||'', duration:a.duration??null, tipo:tipoDe(a), impacto:a.impacto, rpeTarget:a.rpeTarget??null, fuerza:a.fuerza??null, longForce:a.longForce??null, submetodo:a.submetodo??null, pieza:a.pieza??null, notes: a.notes ?? (tpl ? tpl.notes||'' : ''), blocks:a.blocks },
     title: `Editar sesión · ${fmtDate(a.date)} · ${athleteName(a.athleteId)}`,
     saveLabel: 'Guardar cambios', hideFolder: true, extraHtml,
     onSave: async (edited, body)=>{
@@ -3150,6 +3237,7 @@ function editAssignedSession(id){
       prev.blocks.forEach(b=>(b.exercises||[]).forEach(x=>{ doneById[x.id] = !!x.done; }));
       a.templateName = edited.name; a.focus = edited.focus; a.notes = edited.notes; a.duration = edited.duration;
       a.tipo = edited.tipo; a.impacto = edited.impacto; a.rpeTarget = edited.rpeTarget;
+      a.fuerza = edited.fuerza; a.longForce = edited.longForce; a.submetodo = edited.submetodo; a.pieza = edited.pieza;
       a.blocks = edited.blocks.map(b=>({ ...b, exercises:(b.exercises||[]).map(x=>({ ...x, done: doneById[x.id]||false })) }));
       const ok = await updateItem(a);
       if(!ok){
@@ -3160,6 +3248,7 @@ function editAssignedSession(id){
       if(applyTpl){
         tpl.name = edited.name; tpl.focus = edited.focus; tpl.notes = edited.notes; tpl.duration = edited.duration;
         tpl.tipo = edited.tipo; tpl.impacto = edited.impacto; tpl.rpeTarget = edited.rpeTarget;
+        tpl.fuerza = edited.fuerza; tpl.longForce = edited.longForce; tpl.submetodo = edited.submetodo; tpl.pieza = edited.pieza;
         tpl.blocks = edited.blocks.map(b=>({ ...b, exercises:(b.exercises||[]).map(x=>{ const c = {...x}; delete c.done; return c; }) }));
         persist('sessionTemplates');
       }
@@ -3338,7 +3427,7 @@ function assignForm(prefill){
         if(sessId){
           const tpl = state.sessionTemplates.find(s=>s.id===sessId);
           newSessions.push({
-            id:uid('asg'), athleteId, date, templateId:tpl.id, templateName:tpl.name, focus:tpl.focus, duration:tpl.duration??null, tipo:tipoDe(tpl), impacto:impactoEfectivo(tipoDe(tpl), tpl.impacto), rpeTarget:tpl.rpeTarget??null,
+            id:uid('asg'), athleteId, date, templateId:tpl.id, templateName:tpl.name, focus:tpl.focus, duration:tpl.duration??null, tipo:tipoDe(tpl), impacto:impactoEfectivo(tipoDe(tpl), tpl.impacto), rpeTarget:tpl.rpeTarget??null, fuerza:tpl.fuerza??null, longForce:tpl.longForce??null, submetodo:tpl.submetodo??null, pieza:tpl.pieza??null,
             blocks: tpl.blocks.map(blk=>({
               id: blk.id, name: blk.name,
               supersets: JSON.parse(JSON.stringify(blk.supersets||[])),
@@ -3402,7 +3491,7 @@ function renderTracking(main){
     body.innerHTML = `<div class="table-scroll"><table><thead><tr><th>Fecha</th><th>Deportista</th><th>Sesión</th><th>Impacto</th><th>Estado</th><th>RPE</th><th>Min</th><th>UA cruda</th><th>UA ponderada</th><th>Notas</th></tr></thead><tbody>
       ${rows.map(a=>`<tr>
         <td>${fmtDate(a.date)}</td><td>${esc(athleteName(a.athleteId))}</td><td>${esc(a.templateName)}</td>
-        <td>${impactChip(a)}</td>
+        <td>${impactChip(a)}${contenidoDia(a)?`<div class="meta" style="font-size:11px;margin-top:3px;">${esc(contenidoDia(a))}</div>`:''}</td>
         <td>${a.status==='completada'?'<span class="badge badge-done">completada</span>':'<span class="badge badge-pending">pendiente</span>'}</td>
         <td class="num">${a.rpe ?? '—'}</td><td class="num">${sessionMinutes(a) ?? '—'}</td>${(()=>{ const c = cargaSesion(a, loadCfg().coefs); return c.registered && !c.missing ? `<td class="num">${fmtN(c.raw)}</td><td class="num">${fmtN(c.weighted)}</td>` : '<td class="num">—</td><td class="num">—</td>'; })()}<td>${esc(a.athleteNotes||'—')}</td>
       </tr>`).join('')}
