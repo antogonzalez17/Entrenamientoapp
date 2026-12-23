@@ -611,6 +611,10 @@
   .tp-light .tp-bar{background:#111113;} .tp-light .tp-card{background:#FFFFFF;box-shadow:0 4px 12px rgba(17,17,19,.08);} .tp-light .tp-line{background:#D3D3CC;}
   .theme-opt strong{display:block;font-family:var(--font-display);font-size:16px;}
   .theme-opt small{color:var(--chalk-dim);font-size:12.5px;}
+  /* Hueco libre abajo para que la pastilla «Powered by Netlify» (abajo a la derecha, puesta por
+     Netlify en el plan gratuito) no tape los últimos botones: siempre se puede bajar un poco más. */
+  #main{padding-bottom:calc(96px + env(safe-area-inset-bottom));}
+  .modal-backdrop,.sheet-backdrop{padding-bottom:calc(96px + env(safe-area-inset-bottom)) !important;}
 </style>
 </head>
 <body>
