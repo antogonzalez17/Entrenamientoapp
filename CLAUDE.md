@@ -144,6 +144,67 @@ varios entrenadores independientes, cada uno con su propio equipo.
   instalarla en el móvil que se puede ocultar), su semana con lo asignado, detalle de sesión (marcar
   bloques/ejercicios hechos, dejar RPE y comentarios, reproductor de
   vídeo incrustado), responder cuestionarios, historial.
+- **Sistema de carga: `ESPECIFICACION-CARGA-Y-ENTRENAMIENTO.md` es la fuente
+  de verdad** (no inventar coeficientes, umbrales ni textos). Fase A hecha:
+  cada sesión (plantilla y asignada) tiene `tipo` (4 tipos), `impacto`
+  (Verde/Amarillo/Rojo solo en Preparación Física; en los demás se deriva),
+  `rpeTarget` (0-10) y `duration` (0-300); el deportista registra `rpe`
+  (0-10) y `durationDone`. Todo en el bloque «DOMINIO · CARGA» de
+  index.html (funciones puras, nada se guarda): `cargaSesion` (cruda =
+  RPE × min, con RPE real o, si no, el objetivo = «previsto»; ponderada =
+  cruda × coeficiente; peaje), `dayLoads` (varias sesiones el mismo día se
+  suman), `weekMetrics` (lunes-domingo: suma, media, DE n-1, monotonía,
+  strain, peaje; estado Cerrada / Sin cerrar / En curso / Prevista),
+  `acwrOn` (7 d / (28 d / 4), desde el día 28 del plan; series total, pf y
+  dep), `athleteLoad` (avisos: monotonía > 2 y |Δ| > 25 % solo en semanas
+  cerradas; ACWR < 0,8 o > 1,5). Sesiones antiguas sin tipo = PF Amarillo.
+  Coeficientes y eje (cruda/ponderada) en Opciones del entrenador → app_data
+  `load-settings` (el deportista usa los de por defecto y la cruda).
+  Pruebas: `node tests/carga.test.js` (casos del apartado 11).
+  Fase B hecha (bloque «DOMINIO · READINESS»): cuestionario fijo
+  «Wellness diario (readiness)» (`readinessTemplate`, type 'readiness', id
+  'readiness', preguntas con id = clave: sueno, recup, energia, calma, dolor,
+  prep; no se edita ni borra y se crea solo para cada entrenador).
+  `nivelReadiness` (total 6-30, Alto/Moderado/Bajo, tope en Moderado con
+  banderas), `readinessDe` (solo con las 6), `impactoColumna` (varias
+  sesiones: la de más impacto), `recomendacion` (matriz; solo texto),
+  `referenciaIndividual` (14 días previos, mínimo 5, DE n-1),
+  `athleteReadiness` (avisos: racha baja, caída individual, caída con carga
+  al alza). La decisión del entrenador se guarda en el propio cuestionario
+  (`decision`); el entrenador puede añadir (con fecha atrasada), editar y
+  borrar respuestas desde la ficha «Progreso». Los cuestionarios antiguos
+  tipo 'wellness' se quedan en el historial pero no cuentan.
+  Fase C hecha: en cada sesión (plantilla y día), solo en Preparación
+  Física, `fuerza` (FUERZAS), `longForce` (LONG_FORCE), `submetodo` (solo
+  HIIT/HIIT+, se preselecciona el primero y sugiere los minutos de
+  referencia; se vacía con otros métodos) y `pieza` (PIEZAS). null = «Sin
+  elegir»; las opciones «Sin…» son decisiones explícitas. Bloqueadas en
+  Deporte, Competición y Descanso. No alteran la carga. `contenidoDia(a)`
+  da el resumen corto; si la sesión no tiene fuerza, hereda la dominante
+  de la semana.
+  Fase D hecha (bloque «DOMINIO · PLANIFICACIÓN» + «PERFIL DEL
+  DEPORTISTA» + «GENERAR SEMANA»): perfil privado del entrenador en
+  app_data `athlete-profiles` ({athleteId: {nivel, posicion, nacimiento,
+  altura, objetivo, fechaDiana, diasPF, minPF, testeo{capacidad:
+  verde|amarillo|rojo}, expFuerza, lesiones[{zona,tipo,fecha,estado,
+  restriccion}], pesos[{fecha,kg}]}}); botón «Perfil» en Deportistas.
+  Fase y fuerza dominante por semana en app_data `week-plans`
+  ({athleteId: {lunes: {fase, dominante}}}), barra encima de la semana en
+  Planificación (con un deportista filtrado). `generarSemana` (patrón de
+  7 días, orden de conservación [1,4,3,5,2], fase Competitiva: día 6
+  Competición RPE 8 80 min y rojos a RPE 8) y botón «Generar semana»
+  (crea sesiones sin ejercicios, `generated: true`; por defecto no toca
+  los días que ya tienen algo). `avisosPerfil`: foco recomendado
+  (capacidad en rojo), experiencia < 1 año con > 2 días de alto impacto,
+  lesión activa. Salen en «Estado del equipo» y en «Progreso».
+  Los deportistas no leen perfiles ni planes de semana (su regla de
+  lectura solo permite las claves de biblioteca).
+- Panel: tabla «Estado del equipo»; ficha «Progreso» (`athleteProgress`)
+  con gráficas SVG propias (`weeklyLoadChart` registrado/previsto,
+  `acwrChart` 3 series con banda 0,8-1,5) y tabla de semanas; el historial
+  del deportista muestra su evolución. Planificación (vista Semana): «Copiar
+  semana» a otra semana y/o a otros deportistas (`copyWeekForm`). En el
+  calendario cada sesión lleva el color de su impacto.
 - Ver una sesión/cuestionario (deportista o entrenador) se abre en una
   hoja superpuesta (`openSheet`/`closeSheet`, pantalla completa en móvil).
   La sesión se pinta en tarjetas por ejercicio (miniatura del vídeo que se
@@ -154,7 +215,8 @@ varios entrenadores independientes, cada uno con su propio equipo.
 ## Convenciones a mantener
 - Un solo archivo `index.html`, nada de build step ni dependencias npm.
 - Los cambios se prueban abriendo el archivo o la URL de Netlify
-  directamente — no hay entorno de test automatizado.
+  directamente. La única prueba automática es `node tests/carga.test.js`
+  (cálculos de carga); ejecútala si tocas el bloque «DOMINIO · CARGA».
 - Antonio (el usuario) no es programador: explica los cambios en lenguaje
   sencillo cuando apliques algo importante, y evita dar por hecho jerga
   técnica.
