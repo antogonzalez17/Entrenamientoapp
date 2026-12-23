@@ -611,6 +611,8 @@
   .tp-light .tp-bar{background:#111113;} .tp-light .tp-card{background:#FFFFFF;box-shadow:0 4px 12px rgba(17,17,19,.08);} .tp-light .tp-line{background:#D3D3CC;}
   .theme-opt strong{display:block;font-family:var(--font-display);font-size:16px;}
   .theme-opt small{color:var(--chalk-dim);font-size:12.5px;}
+  .guide-link{display:block;margin:18px 0 0;padding:14px 16px;border:1px dashed var(--line-strong);border-radius:14px;color:var(--chalk-dim);text-decoration:none;font-size:14px;}
+  .guide-link b{color:var(--yellow);}
   .dl-grid{display:flex;flex-wrap:wrap;gap:8px;}
   .dl-grid small{font-weight:400;color:var(--chalk-faint);margin-left:4px;}
   .role-pick{display:flex;flex-direction:column;gap:10px;}
@@ -684,6 +686,8 @@ sb.auth.onAuthStateChange((event)=>{
 });
 const APP_SHELL = document.getElementById('app').innerHTML;
 const APP_URL = location.origin + location.pathname;
+// Guía de uso para deportistas (PDF en la misma carpeta que la app)
+const GUIDE_URL = new URL('guia-deportista.pdf', APP_URL).href;
 
 /* ==================== LOGO ==================== */
 // Logo embebido en el propio archivo (WebP en base64) para no depender de ficheros aparte
@@ -1382,6 +1386,9 @@ function renderSettings(main){
       <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" id="saveCoefs">Guardar</button><button class="btn btn-sm" id="resetCoefs">Volver a los valores iniciales</button></div>
       ${LOAD_NOTES}
     </div>` : ''}
+    ${view.role==='athlete' ? `<h3 style="font-size:15px;margin:26px 0 10px;">Guía de uso</h3>
+    <div class="card settings-card"><p class="meta" style="margin-bottom:10px;">Todo lo que necesitas para usar la app, paso a paso: crear la cuenta, instalarla, el wellness diario, registrar tus sesiones y la escala RPE.</p>
+      <a class="btn btn-sm" href="${GUIDE_URL}" target="_blank" rel="noopener">📘 Abrir la guía (PDF)</a></div>` : ''}
     <h3 style="font-size:15px;margin:26px 0 10px;">Instalar en el móvil</h3>
     <div class="card settings-card">${isInstalled() ? '<p class="meta">✓ Ya estás usando la app instalada.</p>' : installStepsHtml()}</div>
     <h3 style="font-size:15px;margin:26px 0 10px;">Tus datos</h3>
@@ -2208,7 +2215,7 @@ function athleteForm(id){
 /* ==================== COACH: SHARE / INVITE ==================== */
 function defaultInviteText(link, name){
   const greet = name ? `¡Hola ${name}!` : '¡Hola!';
-  return `${greet} Te invito a unirte a mi equipo en Athlete Performance. Ahí voy a programarte las sesiones y los cuestionarios (wellness, RPE...), y podrás verlos y responder directamente desde tu móvil.\n\nCrea tu cuenta aquí: ${link}`;
+  return `${greet} Te invito a unirte a mi equipo en Athlete Performance. Ahí voy a programarte las sesiones y los cuestionarios (wellness, RPE...), y podrás verlos y responder directamente desde tu móvil.\n\nCrea tu cuenta aquí: ${link}\n\nGuía de uso (2 minutos): ${GUIDE_URL}`;
 }
 function mailtoLink(to, subject, body){
   return `mailto:${encodeURIComponent(to||'')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -2244,6 +2251,16 @@ function renderShare(main){
       </div>
       <p class="meta" style="margin-top:10px;">Cualquiera que abra este enlace crea su propia cuenta y aparece automáticamente en tu lista de deportistas — solo tendrá acceso a su propia vista, nunca a la de entrenador.</p>
     </div>
+    <div class="card" style="margin-bottom:22px;">
+      <h3 style="font-size:14px;margin-bottom:10px;">Guía de uso para tus deportistas</h3>
+      <p class="meta" style="margin-bottom:10px;">El PDF con los pasos para usar la app. Ya va incluido en el mensaje de invitación, y tus deportistas también lo tienen en «Hoy» y en «Opciones».</p>
+      <div class="field"><label>Enlace de la guía</label><div class="row"><input type="text" value="${esc(GUIDE_URL)}" readonly></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn" href="${GUIDE_URL}" target="_blank" rel="noopener">Abrir la guía</a>
+        <a class="btn" href="${whatsappLink('', 'Aquí tienes la guía para usar la app de entrenamiento: '+GUIDE_URL)}" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+        <button class="btn" id="guideCopy">Copiar enlace</button>
+      </div>
+    </div>
     <div class="card">
       <h3 style="font-size:14px;margin-bottom:10px;">Invitar a otro entrenador</h3>
       <div class="field"><label>Enlace de invitación</label>
@@ -2265,6 +2282,7 @@ function renderShare(main){
   main.querySelector('#athMail').addEventListener('click', ()=>{ location.href = mailtoLink('', 'Invitación a Athlete Performance', athMsg.value); });
   main.querySelector('#athWa').addEventListener('click', ()=>{ window.open(whatsappLink('', athMsg.value), '_blank'); });
   main.querySelector('#athCopy').addEventListener('click', ()=>copyText(athMsg.value));
+  main.querySelector('#guideCopy').addEventListener('click', ()=>copyText(GUIDE_URL));
   main.querySelector('#athShare').addEventListener('click', async ()=>{
     if(navigator.share){ try{ await navigator.share({title:'Athlete Performance', text: athMsg.value}); }catch(e){} }
     else { copyText(athMsg.value); toast('Mensaje copiado.'); }
@@ -3902,7 +3920,8 @@ function renderAthleteToday(main){
     <div class="week-strip" id="weekStrip" role="button" tabindex="0" title="Ver mi semana">${strip}</div>
     <div class="today-list">
       ${all.length ? all.map(card).join('') : `<div class="today-card today-rest"><h3>Día de descanso</h3><p class="meta">Recupera bien. ${next ? `Lo próximo: <b>${esc(next.templateName)}</b> el ${esc(fmtDate(next.date))}.` : 'Tu entrenador aún no ha programado nada más.'}</p></div>`}
-    </div>`;
+    </div>
+    <a class="guide-link" href="${GUIDE_URL}" target="_blank" rel="noopener">📘 ¿Dudas con la app? <b>Abre la guía de uso</b></a>`;
   main.querySelectorAll('.today-go').forEach(b=>b.addEventListener('click', ()=>{
     const id = b.getAttribute('data-id');
     if(b.getAttribute('data-kind')==='sesión') viewSessionAssignment(id,false); else viewQAssignment(id,false);
