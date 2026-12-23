@@ -188,7 +188,8 @@ varios entrenadores independientes, cada uno con su propio equipo.
   suman), `weekMetrics` (lunes-domingo: suma, media, DE n-1, monotonía,
   strain, peaje; estado Cerrada / Sin cerrar / En curso / Prevista),
   `acwrOn` (7 d / (28 d / 4), desde el día 28 del plan; series total, pf y
-  dep), `athleteLoad` (avisos: monotonía > 2 y |Δ| > 25 % solo en semanas
+  dep; el plan empieza en `inicioPlan`: la primera sesión con carga
+  calculable o un descanso, no una sesión suelta sin RPE ni minutos), `athleteLoad` (avisos: monotonía > 2 y |Δ| > 25 % solo en semanas
   cerradas; ACWR < 0,8 o > 1,5). Sesiones antiguas sin tipo = PF Amarillo.
   Coeficientes y eje (cruda/ponderada) en Opciones del entrenador → app_data
   `load-settings` (el deportista usa los de por defecto y la cruda).

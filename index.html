@@ -1729,12 +1729,19 @@ function acwrOn(map, date, axis, series, planStart){
   for(let i=0;i<28;i++){ const v = dayValue(map, addDays(date,-i), axis, series); cr += v; if(i<7) ag += v; }
   return cr>0 ? ag/(cr/4) : null;
 }
+// Inicio del plan (para el «día 28» del ACWR y las semanas «Sin plan»): la primera
+// sesión que cuenta para la carga (con RPE y minutos, reales u objetivo) o un descanso.
+// Una sesión suelta sin RPE ni minutos (p. ej. de prueba) no arranca el plan.
+function inicioPlan(sessions, coefs){
+  const ds = sessions.filter(a=>{ const c = cargaSesion(a, coefs); return c.tipo==='Descanso' || !c.missing; }).map(a=>a.date).sort();
+  return ds.length ? ds[0] : null;
+}
 function athleteLoad(athId, cfg){
   cfg = cfg || loadCfg();
   const today = todayISO();
   const ses = state.assignments.filter(a=>a.athleteId===athId);
   const map = dayLoads(ses, cfg.coefs);
-  const planStart = ses.length ? ses.map(a=>a.date).sort()[0] : null;
+  const planStart = inicioPlan(ses, cfg.coefs);
   const cur = startOfWeek(today);
   const weeks = [];
   for(let k=-7;k<=2;k++){ weeks.push(weekMetrics(map, addDays(cur,7*k), cfg.axis, today)); }

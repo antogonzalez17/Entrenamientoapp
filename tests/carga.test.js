@@ -7,7 +7,7 @@ const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop()[1];
 const cut = (a, b)=>{ const i = js.indexOf(a), j = js.indexOf(b, i); if(i<0 || j<0) throw new Error('No encuentro el bloque '+a); return js.slice(i, j); };
 const code = 'var state={assignments:[],loadSettings:{}};function fmtDate(d){return d;}function esc(x){return String(x);}\n'
   + cut('function localISO(', 'function athleteName(') + '\n' + cut('/* ==================== DOMINIO · CARGA', '/* ==================== WELLNESS (provisional')
-  + '\nthis.D = {cargaSesion,COEF_DEFECTO,weekMetrics,dayLoads,acwrOn,addDays,startOfWeek};';
+  + '\nthis.D = {cargaSesion,COEF_DEFECTO,weekMetrics,dayLoads,acwrOn,addDays,startOfWeek,inicioPlan};';
 const ctx = {}; vm.createContext(ctx); vm.runInContext(code, ctx);
 const D = ctx.D;
 const C = D.COEF_DEFECTO;
@@ -37,6 +37,8 @@ eq('semana actual → En curso', D.weekMetrics({}, '2026-12-21','cruda','2026-12
 eq('semana futura → Prevista', D.weekMetrics({}, '2026-12-28','cruda','2026-12-23').estado, 'Prevista');
 eq('semana sin carga: monotonía 0', D.weekMetrics({}, '2026-11-30','cruda','2026-12-23').monotonia, 0);
 console.log('— ACWR');
+eq('Inicio del plan: no cuenta una sesión suelta sin RPE ni minutos', D.inicioPlan([{date:'2026-10-20', tipo:'Preparación Física', status:'pendiente'}, {date:'2026-12-21', tipo:'Preparación Física', status:'completada', rpe:7, durationDone:60}], C), '2026-12-21');
+eq('Inicio del plan: un descanso sí cuenta', D.inicioPlan([{date:'2026-12-01', tipo:'Descanso', status:'pendiente'}, {date:'2026-12-21', tipo:'Preparación Física', rpeTarget:6, duration:60}], C), '2026-12-01');
 const m2 = {}; for(let i=0;i<28;i++){ m2[D.addDays('2026-12-23',-i)] = {raw: i<7?200:100, weighted:0, peaje:0, rawReg:0,wReg:0,pending:0, pfRaw:0,pfW:0,depRaw:0,depW:0}; }
 eq('agudo 1400 / (crónico 3500/4) = 1,6', +D.acwrOn(m2,'2026-12-23','cruda','total','2026-11-26').toFixed(4), +(1400/(3500/4)).toFixed(4));
 eq('antes del día 28 del plan → null (requiere 28 días)', D.acwrOn(m2,'2026-12-23','cruda','total','2026-12-01'), null);
