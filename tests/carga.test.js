@@ -41,3 +41,36 @@ const m2 = {}; for(let i=0;i<28;i++){ m2[D.addDays('2026-12-23',-i)] = {raw: i<7
 eq('agudo 1400 / (crónico 3500/4) = 1,6', +D.acwrOn(m2,'2026-12-23','cruda','total','2026-11-26').toFixed(4), +(1400/(3500/4)).toFixed(4));
 eq('antes del día 28 del plan → null (requiere 28 días)', D.acwrOn(m2,'2026-12-23','cruda','total','2026-12-01'), null);
 console.log(fails ? `\n${fails} FALLOS` : '\nTodo correcto'); process.exitCode = fails ? 1 : 0;
+
+// ===== Readiness (apartado 11) =====
+{
+  const code2 = 'var state={assignments:[],qAssignments:[]};function fmtDate(d){return d;}\n'
+    + cut('function localISO(', 'function athleteName(') + '\n' + cut('/* ==================== DOMINIO · CARGA', '/* ==================== WELLNESS (provisional')
+    + '\nthis.R = {nivelReadiness,readinessDe,recomendacion,impactoColumna,referenciaIndividual,addDays};';
+  const c2 = {}; vm.createContext(c2); vm.runInContext(code2, c2); const R = c2.R;
+  const nv = (a)=>{ const [sueno,recup,energia,calma,dolor,prep] = a; const x = R.nivelReadiness({sueno,recup,energia,calma,dolor,prep}); return [x.total, x.nivel, x.banderas.join(','), x.topado]; };
+  console.log('— Readiness');
+  eq('5,5,5,5,5,5', nv([5,5,5,5,5,5]), [30,'Alto','',false]);
+  eq('4,4,4,4,3,3', nv([4,4,4,4,3,3]).slice(0,2), [22,'Moderado']);
+  eq('3,2,3,2,3,2', nv([3,2,3,2,3,2]).slice(0,2), [15,'Bajo']);
+  eq('5,5,5,5,2,5 → topado por molestias', nv([5,5,5,5,2,5]), [27,'Moderado','molestias 2/5',true]);
+  eq('5,5,1,5,5,5 → topado por energía', nv([5,5,1,5,5,5]), [26,'Moderado','energía 1/5',true]);
+  eq('Solo dos respuestas → sin puntuación', R.readinessDe({type:'readiness',status:'completada',responses:{sueno:4,recup:4}}), null);
+  console.log('— Matriz');
+  const col = i=>R.impactoColumna([i]);
+  eq('Alto + Rojo', R.recomendacion('Alto', col('Rojo')), 'Realizar');
+  eq('Moderado + Amarillo', R.recomendacion('Moderado', col('Amarillo')), 'Ajustar');
+  eq('Moderado + Rojo', R.recomendacion('Moderado', col('Rojo')), 'Reducir impacto');
+  eq('Moderado + Competición', R.recomendacion('Moderado', col('Competición')), 'Reducir impacto');
+  eq('Bajo + Amarillo', R.recomendacion('Bajo', col('Amarillo')), 'Reducir');
+  eq('Bajo + Rojo', R.recomendacion('Bajo', col('Rojo')), 'Cambiar sesión');
+  eq('Bajo + Verde', R.recomendacion('Bajo', col('Verde')), 'Realizar');
+  eq('Cualquiera + Descanso → sin recomendación', R.recomendacion('Bajo', col('Descanso')), null);
+  console.log('— Media individual');
+  const by = {}; [24,25,24,25,24,25].forEach((t,i)=>{ by[R.addDays('2026-12-23',-(i+1))] = {total:t}; });
+  const ref = R.referenciaIndividual(by, '2026-12-23', 16);
+  eq('6 días previos media 24,5 y hoy 16 → −8,5 pts y por debajo', [ref.ok, +ref.diff.toFixed(1), ref.senal], [true,-8.5,true]);
+  const by4 = {}; [24,25,24,25].forEach((t,i)=>{ by4[R.addDays('2026-12-23',-(i+1))] = {total:t}; });
+  eq('4 días previos → sin referencia todavía', R.referenciaIndividual(by4, '2026-12-23', 16).ok, false);
+  console.log(fails ? `\n${fails} FALLOS en total` : '\nReadiness: todo correcto'); process.exitCode = fails ? 1 : 0;
+}

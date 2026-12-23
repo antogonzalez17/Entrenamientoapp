@@ -161,9 +161,21 @@ varios entrenadores independientes, cada uno con su propio equipo.
   Coeficientes y eje (cruda/ponderada) en Opciones del entrenador → app_data
   `load-settings` (el deportista usa los de por defecto y la cruda).
   Pruebas: `node tests/carga.test.js` (casos del apartado 11).
-  Pendiente: fase B (readiness con las 6 preguntas), C (fuerza, Long Force,
-  pieza), D (perfil y plantilla semanal). El wellness actual (0-100,
-  `wellnessScore`) es provisional hasta la fase B.
+  Fase B hecha (bloque «DOMINIO · READINESS»): cuestionario fijo
+  «Wellness diario (readiness)» (`readinessTemplate`, type 'readiness', id
+  'readiness', preguntas con id = clave: sueno, recup, energia, calma, dolor,
+  prep; no se edita ni borra y se crea solo para cada entrenador).
+  `nivelReadiness` (total 6-30, Alto/Moderado/Bajo, tope en Moderado con
+  banderas), `readinessDe` (solo con las 6), `impactoColumna` (varias
+  sesiones: la de más impacto), `recomendacion` (matriz; solo texto),
+  `referenciaIndividual` (14 días previos, mínimo 5, DE n-1),
+  `athleteReadiness` (avisos: racha baja, caída individual, caída con carga
+  al alza). La decisión del entrenador se guarda en el propio cuestionario
+  (`decision`); el entrenador puede añadir (con fecha atrasada), editar y
+  borrar respuestas desde la ficha «Progreso». Los cuestionarios antiguos
+  tipo 'wellness' se quedan en el historial pero no cuentan.
+  Pendiente: fase C (fuerza, Long Force, pieza) y D (perfil y plantilla
+  semanal).
 - Panel: tabla «Estado del equipo»; ficha «Progreso» (`athleteProgress`)
   con gráficas SVG propias (`weeklyLoadChart` registrado/previsto,
   `acwrChart` 3 series con banda 0,8-1,5) y tabla de semanas; el historial
