@@ -9,7 +9,9 @@ varios entrenadores independientes, cada uno con su propio equipo.
 - **Todo vive en un único archivo**: `index.html` (HTML + CSS + JS vainilla,
   sin frameworks, sin build step). Así se despliega tal cual. Excepción: los
   archivos para instalarla como app en el móvil, `manifest.webmanifest` y la
-  carpeta `icons/` (generados a partir de `LOGO_SRC`, fondo #07070A), y
+  carpeta `icons/` (generados a partir de `LOGO_SRC`, fondo #07070A; copia
+  de `apple-touch-icon.png` también en la raíz, que es donde lo busca iOS;
+  los enlaces llevan `?v=2`: súbelo si se cambia el icono), y
   `guia-deportista.pdf` (guía de uso para deportistas, diseñada por
   Antonio; `GUIDE_URL`). Se enlaza en «Hoy» y «Opciones» del deportista, en
   «Compartir» del entrenador y en el mensaje de invitación. Si cambia algo
