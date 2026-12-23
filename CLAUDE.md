@@ -180,10 +180,25 @@ varios entrenadores independientes, cada uno con su propio equipo.
   referencia; se vacía con otros métodos) y `pieza` (PIEZAS). null = «Sin
   elegir»; las opciones «Sin…» son decisiones explícitas. Bloqueadas en
   Deporte, Competición y Descanso. No alteran la carga. `contenidoDia(a)`
-  da el resumen corto. Pendiente: «hereda la fuerza dominante de la
-  semana» (llega con la fase D).
-  Pendiente: fase D (perfil del deportista, plantilla semanal según
-  disponibilidad, fase/ATR y fuerza dominante de la semana).
+  da el resumen corto; si la sesión no tiene fuerza, hereda la dominante
+  de la semana.
+  Fase D hecha (bloque «DOMINIO · PLANIFICACIÓN» + «PERFIL DEL
+  DEPORTISTA» + «GENERAR SEMANA»): perfil privado del entrenador en
+  app_data `athlete-profiles` ({athleteId: {nivel, posicion, nacimiento,
+  altura, objetivo, fechaDiana, diasPF, minPF, testeo{capacidad:
+  verde|amarillo|rojo}, expFuerza, lesiones[{zona,tipo,fecha,estado,
+  restriccion}], pesos[{fecha,kg}]}}); botón «Perfil» en Deportistas.
+  Fase y fuerza dominante por semana en app_data `week-plans`
+  ({athleteId: {lunes: {fase, dominante}}}), barra encima de la semana en
+  Planificación (con un deportista filtrado). `generarSemana` (patrón de
+  7 días, orden de conservación [1,4,3,5,2], fase Competitiva: día 6
+  Competición RPE 8 80 min y rojos a RPE 8) y botón «Generar semana»
+  (crea sesiones sin ejercicios, `generated: true`; por defecto no toca
+  los días que ya tienen algo). `avisosPerfil`: foco recomendado
+  (capacidad en rojo), experiencia < 1 año con > 2 días de alto impacto,
+  lesión activa. Salen en «Estado del equipo» y en «Progreso».
+  Los deportistas no leen perfiles ni planes de semana (su regla de
+  lectura solo permite las claves de biblioteca).
 - Panel: tabla «Estado del equipo»; ficha «Progreso» (`athleteProgress`)
   con gráficas SVG propias (`weeklyLoadChart` registrado/previsto,
   `acwrChart` 3 series con banda 0,8-1,5) y tabla de semanas; el historial

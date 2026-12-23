@@ -74,3 +74,31 @@ console.log(fails ? `\n${fails} FALLOS` : '\nTodo correcto'); process.exitCode =
   eq('4 días previos → sin referencia todavía', R.referenciaIndividual(by4, '2026-12-23', 16).ok, false);
   console.log(fails ? `\n${fails} FALLOS en total` : '\nReadiness: todo correcto'); process.exitCode = fails ? 1 : 0;
 }
+
+// ===== Plantilla semanal (apartado 7) =====
+{
+  const code3 = 'var state={assignments:[],qAssignments:[]};function fmtDate(d){return d;}\n'
+    + cut('function localISO(', 'function athleteName(') + '\n' + cut('/* ==================== DOMINIO · CARGA', '/* ==================== WELLNESS (provisional')
+    + '\nthis.P = {generarSemana,semaforoExperiencia,avisosPerfil};';
+  const c3 = {}; vm.createContext(c3); vm.runInContext(code3, c3); const P = c3.P;
+  const resumen = sem=>sem.map(d=>d.tipo==='Descanso' ? 'D' : d.tipo==='Preparación Física' ? d.impacto[0] : d.tipo==='Deporte-Competición' ? 'C' : 'S').join('');
+  console.log('— Plantilla semanal');
+  eq('5 días PF: R V A R V Deporte Descanso', resumen(P.generarSemana({diasPF:5, minPF:60, fase:'General', dominante:'High Force'})), 'RVARVSD');
+  eq('2 días PF: se conservan los dos rojos (1 y 4)', resumen(P.generarSemana({diasPF:2, minPF:60, fase:'General'})), 'RDDRDSD');
+  eq('3 días PF: rojos + amarillo', resumen(P.generarSemana({diasPF:3, minPF:60, fase:'General'})), 'RDARDSD');
+  eq('4 días PF: rojos + amarillo + verde del día 5', resumen(P.generarSemana({diasPF:4, minPF:60, fase:'General'})), 'RDARVSD');
+  const g = P.generarSemana({diasPF:5, minPF:45, fase:'General', dominante:'Fast Force'});
+  eq('día 1: dominante, HIIT, Heavy Lifts, RPE 7, minutos de la disponibilidad', [g[0].fuerza, g[0].longForce, g[0].pieza, g[0].rpeTarget, g[0].duration], ['Fast Force','HIIT','Heavy Lifts',7,45]);
+  eq('día 4: HIIT+ (SIT → RLS)', [g[3].longForce, g[3].submetodo], ['HIIT+','SIT → RLS']);
+  eq('día 6: Deporte-Entrenamiento RPE 7, 90 min', [g[5].tipo, g[5].rpeTarget, g[5].duration], ['Deporte-Entrenamiento',7,90]);
+  const cmp = P.generarSemana({diasPF:5, minPF:60, fase:'Competitiva', dominante:'High Force'});
+  eq('Competitiva: día 6 Competición RPE 8, 80 min', [cmp[5].tipo, cmp[5].rpeTarget, cmp[5].duration], ['Deporte-Competición',8,80]);
+  eq('Competitiva: los rojos suben a RPE 8', [cmp[0].rpeTarget, cmp[3].rpeTarget, cmp[2].rpeTarget], [8,8,5]);
+  console.log('— Perfil');
+  eq('Experiencia: 0,5 años rojo · 1,5 amarillo · 3 verde', [P.semaforoExperiencia(0.5), P.semaforoExperiencia(1.5), P.semaforoExperiencia(3)], ['rojo','amarillo','verde']);
+  eq('Experiencia rojo + 3 días de alto impacto → aviso', P.avisosPerfil({expFuerza:0.5}, 3).length, 1);
+  eq('Experiencia rojo + 2 días de alto impacto → sin aviso', P.avisosPerfil({expFuerza:0.5}, 2).length, 0);
+  eq('Capacidad en rojo → foco recomendado', P.avisosPerfil({testeo:{Fundamentos:'rojo'}}, 0)[0].text.startsWith('Foco recomendado: Fundamentos'), true);
+  eq('Lesión activa → aviso; resuelta → nada', P.avisosPerfil({lesiones:[{zona:'Rodilla',estado:'Activa'},{zona:'Tobillo',estado:'Resuelta'}]}, 0).length, 1);
+  console.log(fails ? `\n${fails} FALLOS en total` : '\nPlanificación: todo correcto'); process.exitCode = fails ? 1 : 0;
+}
