@@ -83,9 +83,14 @@ varios entrenadores independientes, cada uno con su propio equipo.
     deportista de ese entrenador.
   - `?invite=coach` → quien se registre se convierte en un entrenador
     nuevo e independiente, con su propio equipo.
-- Sin ningún `?invite=` en la URL, se muestra login normal, con la opción
-  de "crear cuenta de entrenador" (para el primer entrenador que no tiene
-  invitación de nadie).
+- Sin ningún `?invite=` en la URL, la entrada pregunta «¿Cómo entras?»:
+  «Soy deportista» / «Soy entrenador» (`loginRole`, recordado en
+  `localStorage` `ap-login-role`). Solo orienta los textos: el deportista
+  ve «pídele el enlace a tu entrenador», el entrenador ve «Crear cuenta».
+  Si elige el botón equivocado entra igual a su cuenta y se le avisa.
+- Seguridad: todo texto escrito por usuarios (nombres, notas…) que acabe
+  en HTML pasa por `esc()`, también en títulos de ventanas (`openModal`
+  no lo limpia: hay que pasarle el título ya limpio).
 
 ## Diseño
 - Paleta: negro / rojo / blanco (variables CSS `--bg`, `--yellow` (rojo
@@ -143,7 +148,13 @@ varios entrenadores independientes, cada uno con su propio equipo.
   grandes con «Empezar sesión» / «Responder», tira de la semana, aviso para
   instalarla en el móvil que se puede ocultar), su semana con lo asignado, detalle de sesión (marcar
   bloques/ejercicios hechos, dejar RPE y comentarios, reproductor de
-  vídeo incrustado), responder cuestionarios, historial.
+  vídeo incrustado), responder cuestionarios, historial. El RPE de la
+  sesión se marca con 11 botones grandes (0-10, escala CR-10 de Foster,
+  `RPE_ESCALA`, colores por banda Verde 0-4 / Amarillo 5-6 / Rojo 7-10).
+- Móvil: el menú va arriba, fijo al bajar, y se desliza de lado
+  (entrenador, orden por uso: Panel, Planificación, Deportistas…); el del
+  deportista (4 apartados) cabe entero. No usar barra fija abajo: la
+  pastilla de Netlify ocupa la esquina inferior derecha.
 - **Sistema de carga: `ESPECIFICACION-CARGA-Y-ENTRENAMIENTO.md` es la fuente
   de verdad** (no inventar coeficientes, umbrales ni textos). Fase A hecha:
   cada sesión (plantilla y asignada) tiene `tipo` (4 tipos), `impacto`

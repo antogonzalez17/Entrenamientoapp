@@ -611,6 +611,34 @@
   .tp-light .tp-bar{background:#111113;} .tp-light .tp-card{background:#FFFFFF;box-shadow:0 4px 12px rgba(17,17,19,.08);} .tp-light .tp-line{background:#D3D3CC;}
   .theme-opt strong{display:block;font-family:var(--font-display);font-size:16px;}
   .theme-opt small{color:var(--chalk-dim);font-size:12.5px;}
+  .role-pick{display:flex;flex-direction:column;gap:10px;}
+  .role-btn{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:16px;border-radius:14px;border:1px solid var(--line-strong);background:var(--glass, var(--bg-panel));color:var(--chalk);cursor:pointer;font:inherit;min-height:72px;}
+  .role-btn:hover,.role-btn:focus-visible{border-color:var(--yellow);}
+  .role-btn b{display:block;font-size:16px;}
+  .role-btn small{display:block;color:var(--chalk-dim);font-size:12.5px;margin-top:2px;}
+  .role-ico{font-size:26px;line-height:1;}
+  .role-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12.5px;}
+  .role-head a{color:var(--yellow);}
+  .role-tag{padding:3px 10px;border-radius:999px;border:1px solid var(--line-strong);color:var(--chalk-dim);}
+  .row:has(> .rpe-field){display:flex;flex-direction:column;align-items:stretch;}
+  .row:has(> .rpe-field) > .field{width:100%;max-width:none;}
+  .row:has(> .rpe-field) > .field:last-child{max-width:220px;}
+  .rpe-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
+  .rpe-opt{min-height:48px;border-radius:12px;border:1px solid var(--line-strong);border-bottom:3px solid var(--rpe);background:var(--bg-panel-2);color:var(--chalk);font:inherit;font-size:18px;font-weight:700;cursor:pointer;}
+  .rpe-opt.selected{background:var(--rpe);border-color:var(--rpe);color:#fff;box-shadow:0 0 0 2px var(--chalk) inset;}
+  .rpe-label{margin-top:8px;font-size:13.5px;color:var(--chalk-dim);min-height:20px;}
+  .rpe-label b{color:var(--chalk);font-size:15px;}
+  .sv-check{min-width:48px;min-height:48px;justify-content:center;font-size:11.5px;}
+  .sv-check input{width:30px;height:30px;}
+  @media(max-width:760px){
+    #sidebar{position:sticky;top:0;z-index:40;padding:8px 10px;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent);}
+    #sidebar::-webkit-scrollbar{display:none;}
+    .nav-item{white-space:nowrap;padding:10px 12px;min-height:40px;}
+    .nav-item .nav-dot{display:none;}
+    body.is-athlete #sidebar{-webkit-mask-image:none;mask-image:none;}
+    body.is-athlete nav.side-nav{flex:1;justify-content:space-between;}
+    body.is-athlete .nav-item{flex:1;justify-content:center;padding:10px 6px;}
+  }
   /* Hueco libre abajo para que la pastilla «Powered by Netlify» (abajo a la derecha, puesta por
      Netlify en el plan gratuito) no tape los últimos botones: siempre se puede bajar un poco más. */
   #main{padding-bottom:calc(96px + env(safe-area-inset-bottom));}
@@ -750,6 +778,9 @@ let calendarView = 'week'; // 'week' | 'month'
 let calendarAthleteFilter = 'all';
 let loaded = false;
 let authMode = 'login'; // login | signup-coach | signup-athlete
+// «Soy deportista / Soy entrenador» en la entrada: solo orienta (el tipo de cuenta lo marca la invitación)
+let loginRole = (()=>{ try{ const v = localStorage.getItem('ap-login-role'); return v==='coach'||v==='athlete' ? v : null; }catch(e){ return null; } })();
+function setLoginRole(v){ loginRole = v; try{ if(v) localStorage.setItem('ap-login-role', v); else localStorage.removeItem('ap-login-role'); }catch(e){} }
 let inviteCoachId = null;
 
 function uid(p){ return p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
@@ -918,7 +949,7 @@ function renderAuthBody(){
       <p class="meta" style="text-align:center;">¿Ya tienes cuenta? <a href="#" id="toLogin" style="color:var(--yellow);">Iniciar sesión</a></p>
     `;
     el.querySelector('.privacy-link').addEventListener('click', (e)=>{ e.preventDefault(); showPrivacy(); });
-    document.getElementById('signupBtn').addEventListener('click', ()=>doSignup('coach', null));
+    document.getElementById('signupBtn').addEventListener('click', ()=>{ setLoginRole('coach'); doSignup('coach', null); });
     document.getElementById('toLogin').addEventListener('click', (e)=>{ e.preventDefault(); authMode='login'; renderAuthBody(); });
   } else if(authMode==='signup-athlete'){
     el.innerHTML = `
@@ -932,7 +963,7 @@ function renderAuthBody(){
       <p class="meta" style="text-align:center;">¿Ya tienes cuenta? <a href="#" id="toLogin" style="color:var(--yellow);">Iniciar sesión</a></p>
     `;
     el.querySelector('.privacy-link').addEventListener('click', (e)=>{ e.preventDefault(); showPrivacy(); });
-    document.getElementById('signupBtn').addEventListener('click', ()=>doSignup('athlete', inviteCoachId));
+    document.getElementById('signupBtn').addEventListener('click', ()=>{ setLoginRole('athlete'); doSignup('athlete', inviteCoachId); });
     document.getElementById('toLogin').addEventListener('click', (e)=>{ e.preventDefault(); authMode='login'; renderAuthBody(); });
   } else if(authMode==='forgot'){
     el.innerHTML = `
@@ -952,18 +983,33 @@ function renderAuthBody(){
       <button class="btn btn-primary" id="recoverBtn" style="width:100%;">Guardar y entrar</button>
     `;
     document.getElementById('recoverBtn').addEventListener('click', doRecover);
-  } else {
+  } else if(!loginRole){
     el.innerHTML = `
-      <h3 style="font-size:15px;margin-bottom:14px;">Iniciar sesión</h3>
-      <div class="field"><label>Email</label><input type="email" id="a_email"></div>
-      <div class="field"><label>Contraseña</label><input type="password" id="a_pass"></div>
+      <h3 style="font-size:15px;margin-bottom:6px;text-align:center;">¿Cómo entras?</h3>
+      <p class="meta" style="text-align:center;margin-bottom:14px;">Elige una opción para continuar.</p>
+      <div class="role-pick">
+        <button type="button" class="role-btn" data-role="athlete"><span class="role-ico">🏃</span><span><b>Soy deportista</b><small>Veo y hago mis sesiones y cuestionarios</small></span></button>
+        <button type="button" class="role-btn" data-role="coach"><span class="role-ico">📋</span><span><b>Soy entrenador</b><small>Programo y sigo a mi equipo</small></span></button>
+      </div>`;
+    el.querySelectorAll('[data-role]').forEach(b=>b.addEventListener('click', ()=>{ setLoginRole(b.getAttribute('data-role')); renderAuthBody(); }));
+  } else {
+    const ath = loginRole==='athlete';
+    el.innerHTML = `
+      <div class="role-head"><span class="role-tag">${ath ? '🏃 Deportista' : '📋 Entrenador'}</span><a href="#" id="changeRole">Cambiar</a></div>
+      <h3 style="font-size:15px;margin-bottom:14px;">${ath ? 'Entrar como deportista' : 'Entrar como entrenador'}</h3>
+      <div class="field"><label>Email</label><input type="email" id="a_email" autocomplete="username"></div>
+      <div class="field"><label>Contraseña</label><input type="password" id="a_pass" autocomplete="current-password"></div>
       <button class="btn btn-primary" id="loginBtn" style="width:100%;margin-bottom:10px;">Entrar</button>
       <p class="meta" style="text-align:center;margin-bottom:8px;"><a href="#" id="toForgot" style="color:var(--yellow);">¿Olvidaste tu contraseña?</a></p>
-      <p class="meta" style="text-align:center;">¿Primera vez como entrenador? <a href="#" id="toSignupCoach" style="color:var(--yellow);">Crear cuenta</a></p>
+      ${ath ? `<p class="meta" style="text-align:center;">¿Aún no tienes cuenta? Pídele a tu entrenador su <b>enlace de invitación</b> y ábrelo para registrarte.</p>`
+            : `<p class="meta" style="text-align:center;">¿Primera vez como entrenador? <a href="#" id="toSignupCoach" style="color:var(--yellow);">Crear cuenta</a></p>`}
     `;
     document.getElementById('loginBtn').addEventListener('click', doLogin);
+    document.getElementById('a_pass').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+    document.getElementById('changeRole').addEventListener('click', (e)=>{ e.preventDefault(); setLoginRole(null); renderAuthBody(); });
     document.getElementById('toForgot').addEventListener('click', (e)=>{ e.preventDefault(); authMode='forgot'; renderAuthBody(); });
-    document.getElementById('toSignupCoach').addEventListener('click', (e)=>{ e.preventDefault(); authMode='signup-coach'; renderAuthBody(); });
+    const sc = document.getElementById('toSignupCoach');
+    if(sc) sc.addEventListener('click', (e)=>{ e.preventDefault(); authMode='signup-coach'; renderAuthBody(); });
   }
 }
 async function doLogin(){
@@ -971,8 +1017,18 @@ async function doLogin(){
   const pass = document.getElementById('a_pass').value;
   if(!email || !pass){ toast('Rellena email y contraseña.'); return; }
   const { error } = await sb.auth.signInWithPassword({email, password: pass});
-  if(error){ toast('No se pudo iniciar sesión: '+error.message); return; }
+  if(error){
+    const m = (error.message||'').toLowerCase();
+    toast(m.includes('invalid login') ? 'Email o contraseña incorrectos.' : m.includes('not confirmed') ? 'Tu email aún no está confirmado.' : 'No se ha podido entrar. Revisa tu conexión e inténtalo de nuevo.');
+    return;
+  }
+  const chosen = loginRole;
   await afterAuth();
+  // Si eligió el botón equivocado, entra igual a su cuenta y se le avisa
+  if(chosen && view.role && chosen!==view.role){
+    setLoginRole(view.role);
+    toast(view.role==='athlete' ? 'Esta cuenta es de deportista: has entrado a tu zona de deportista.' : 'Esta cuenta es de entrenador: has entrado a tu zona de entrenador.');
+  }
 }
 async function doForgot(){
   const email = document.getElementById('a_email').value.trim();
@@ -1059,13 +1115,13 @@ async function startApp(){
 /* ==================== NAV CONFIG ==================== */
 const coachNav = [
   {id:'panel', label:'Panel'},
-  {id:'athletes', label:'Deportistas'},
-  {id:'share', label:'Compartir'},
-  {id:'exercises', label:'Ejercicios'},
-  {id:'sessions', label:'Sesiones'},
-  {id:'questionnaires', label:'Cuestionarios'},
   {id:'calendar', label:'Planificación'},
+  {id:'athletes', label:'Deportistas'},
+  {id:'sessions', label:'Sesiones'},
+  {id:'exercises', label:'Ejercicios'},
+  {id:'questionnaires', label:'Cuestionarios'},
   {id:'tracking', label:'Seguimiento'},
+  {id:'share', label:'Compartir'},
   {id:'settings', label:'Opciones'}
 ];
 const athleteNav = [
@@ -1077,6 +1133,7 @@ const athleteNav = [
 
 /* ==================== RENDER SHELL ==================== */
 function renderShell(){
+  document.body.classList.toggle('is-athlete', view.role==='athlete');
   renderSideNav();
   renderTopbar();
 }
@@ -1091,6 +1148,9 @@ function renderSideNav(){
   el.querySelectorAll('[data-nav]').forEach(item=>{
     item.addEventListener('click', ()=>{ view.section = item.getAttribute('data-nav'); weekOffset = 0; monthOffset = 0; render(); });
   });
+  // En el móvil el menú se desliza de lado: deja a la vista el apartado en el que estás
+  const act = el.querySelector('.nav-item.active');
+  if(act && window.matchMedia('(max-width:760px)').matches){ const sb = document.getElementById('sidebar'); sb.scrollLeft = Math.max(0, act.offsetLeft - 60); }
 }
 
 function renderTopbar(){
@@ -1353,14 +1413,14 @@ function renderCoachPanel(main){
   const last7 = addDays(todayISO(),-7);
   const wellnessResp = [];
   const rpeResp = [];
+  // RPE real registrado al completar cada sesión
+  const rpeDays = new Set();
+  state.assignments.filter(a=>a.status==='completada' && a.date>=last7 && a.rpe!=null && a.rpe!=='').forEach(a=>{ rpeResp.push(Number(a.rpe)); rpeDays.add(a.athleteId+'|'+a.date); });
   state.qAssignments.filter(qa=>qa.status==='completada' && qa.date>=last7).forEach(qa=>{
     qa.questions.forEach(q=>{
       if(q.type==='escala'){
         const v = qa.responses[q.id];
-        if(v!=null && v!==''){
-
-          if(qa.type==='rpe') rpeResp.push(Number(v));
-        }
+        if(v!=null && v!=='' && qa.type==='rpe' && !rpeDays.has(qa.athleteId+'|'+qa.date)) rpeResp.push(Number(v));
       }
     });
   });
@@ -1666,6 +1726,10 @@ function sessionMinutes(a){ return tipoDe(a)==='Descanso' ? 0 : (numOrNull(a.dur
 function sessionLoad(a){ const c = cargaSesion(a, loadCfg().coefs); return c.registered && c.tipo!=='Descanso' && !c.missing ? Math.round(c.raw) : null; }
 function impactChip(a){ const t = tipoDe(a), imp = impactoEfectivo(t, a.impacto); return `<span class="imp-chip" style="--imp:${IMPACTO_COLOR[imp]}">${esc(t==='Preparación Física' ? 'PF · '+imp : imp)}</span>`; }
 const fmtN = (v,d)=>v==null ? '—' : Number(v).toFixed(d||0).replace('.',',');
+
+// Escala CR-10 de Foster (anclas originales; 6, 8 y 9 no tienen texto propio en la escala)
+const RPE_ESCALA = ['Reposo','Muy, muy fácil','Fácil','Moderado','Algo duro','Duro','Entre duro y muy duro','Muy duro','Entre muy duro y máximo','Entre muy duro y máximo','Máximo'];
+function rpeColor(v){ return v<=4 ? '#3f9142' : v<=6 ? '#d9a521' : '#cf2e2e'; }
 
 /* ==================== DOMINIO · PLANIFICACIÓN ==================== */
 const FASES = ['General','Específica','Competitiva'];
@@ -3475,7 +3539,7 @@ function editAssignedSession(id){
       <p class="meta" style="font-size:11.5px;margin:4px 0 0 0;">Lo ya asignado en otros días no cambia.</p>` : '';
   sessionForm(null, null, {
     data: { id:a.id, name:a.templateName, focus:a.focus||'', duration:a.duration??null, tipo:tipoDe(a), impacto:a.impacto, rpeTarget:a.rpeTarget??null, __dominante:(weekPlanFor(a.athleteId, a.date)||{}).dominante||null, fuerza:a.fuerza??null, longForce:a.longForce??null, submetodo:a.submetodo??null, pieza:a.pieza??null, notes: a.notes ?? (tpl ? tpl.notes||'' : ''), blocks:a.blocks },
-    title: `Editar sesión · ${fmtDate(a.date)} · ${athleteName(a.athleteId)}`,
+    title: `Editar sesión · ${fmtDate(a.date)} · ${esc(athleteName(a.athleteId))}`,
     saveLabel: 'Guardar cambios', hideFolder: true, extraHtml,
     onSave: async (edited, body)=>{
       const applyTpl = !!(tpl && body.querySelector('#f_applyTpl') && body.querySelector('#f_applyTpl').checked);
@@ -3646,7 +3710,7 @@ function assignForm(prefill){
         const copy = JSON.parse(JSON.stringify(base));
         copy.id = uid('sess'); copy.name = base.name+' (copia)';
         sessionForm(null, (newTpl)=>{ toast('Sesión «'+newTpl.name+'» creada en la pestaña Sesiones.'); assignForm(Object.assign(back, {sessId:newTpl.id})); }, {
-          data: copy, title: `Nueva sesión a partir de «${base.name}»`, saveLabel: 'Guardar y volver a asignar', mustDifferFrom: base.name
+          data: copy, title: `Nueva sesión a partir de «${esc(base.name)}»`, saveLabel: 'Guardar y volver a asignar', mustDifferFrom: base.name
         });
       });
     }
@@ -3969,8 +4033,10 @@ function viewSessionAssignment(id, readOnlyCoachView, opts){
       ${blocksHtml}
       ${!readonly ? `
         ${tipoDe(a)==='Descanso' ? `<p class="meta" style="margin-top:16px;">Día de descanso: no hace falta registrar RPE ni minutos.</p>` : `<div class="row" style="margin-top:16px;">
-          <div class="field"><label>Esfuerzo de la sesión · RPE (0 nada – 10 máximo)</label>
-            <input type="number" min="0" max="10" step="1" inputmode="numeric" id="f_rpe" value="${a.rpe??''}"></div>
+          <div class="field rpe-field"><label>¿Cómo de dura ha sido la sesión? (RPE)</label>
+            <input type="hidden" id="f_rpe" value="${a.rpe??''}">
+            <div class="rpe-grid" role="radiogroup" aria-label="RPE de 0 a 10">${RPE_ESCALA.map((t,v)=>`<button type="button" class="rpe-opt ${Number(a.rpe)===v && a.rpe!=null && a.rpe!==''?'selected':''}" data-rpe="${v}" style="--rpe:${rpeColor(v)}" role="radio" aria-checked="${Number(a.rpe)===v}" aria-label="${v}: ${t}">${v}</button>`).join('')}</div>
+            <div class="rpe-label" id="rpeLabel">${a.rpe!=null && a.rpe!=='' ? `<b>${a.rpe}</b> · ${RPE_ESCALA[Number(a.rpe)]}` : 'Toca un número: 0 = reposo · 10 = máximo'}</div></div>
           <div class="field"><label>Minutos que has entrenado</label>
             <input type="number" min="0" max="300" inputmode="numeric" id="f_dur" value="${a.durationDone ?? a.duration ?? ''}"></div>
         </div>`}
@@ -3996,6 +4062,12 @@ function viewSessionAssignment(id, readOnlyCoachView, opts){
       });
     });
   });
+  area.querySelectorAll('[data-rpe]').forEach(btn=>btn.addEventListener('click', ()=>{
+    const inp = area.querySelector('#f_rpe'), v = btn.getAttribute('data-rpe');
+    const off = inp.value===v; inp.value = off ? '' : v;
+    area.querySelectorAll('[data-rpe]').forEach(x=>{ const on = !off && x===btn; x.classList.toggle('selected', on); x.setAttribute('aria-checked', on); });
+    area.querySelector('#rpeLabel').innerHTML = off ? 'Toca un número: 0 = reposo · 10 = máximo' : `<b>${v}</b> · ${RPE_ESCALA[Number(v)]}`;
+  }));
   const completeBtn = area.querySelector('#completeBtn');
   if(completeBtn){
     completeBtn.addEventListener('click', async ()=>{
