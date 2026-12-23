@@ -149,11 +149,14 @@ varios entrenadores independientes, cada uno con su propio equipo.
   semana/mes actual. Al pulsar un día: "Añadir sesión" o "Añadir
   cuestionario" (se pueden asignar varios cuestionarios distintos el mismo
   día; el mismo cuestionario no se repite para el mismo deportista y día).
-  Asignar a uno o varios deportistas, con opción de crear una sesión nueva
+  Asignar a uno o varios deportistas y en uno o varios días (`multiDateHtml`/
+  `wireMultiDate`: días de la semana marcados durante 1-12 semanas, contando
+  desde la fecha elegida; también en «Asignar a otro»), con opción de crear una sesión nueva
   sin salir del flujo, o de crear una a partir de otra ya existente
   ("Modificar esta sesión y guardarla con otro nombre": nueva plantilla en
-  Sesiones). Lo asignado a un día se puede editar (sesiones; opcionalmente
-  aplicando los cambios también a la plantilla) y quitar (sesiones y
+  Sesiones). Lo asignado a un día se puede editar (sesiones; los cambios van solo
+  a ese día, también a su plantilla, o se guardan como sesión nueva en
+  Sesiones —con otro nombre— y la asignación pasa a apuntar a ella) y quitar (sesiones y
   cuestionarios; borra la fila de `athlete_items`). Al pulsar algo
   asignado se abre una ficha (`assignmentCard`): fecha editable, resumen
   (superseries desplegables) y botones Editar / Previsualizar (vista del
@@ -161,7 +164,9 @@ varios entrenadores independientes, cada uno con su propio equipo.
   la planificación filtrada por ese deportista. Seguimiento de lo completado, sección
   "Compartir" con los dos enlaces de invitación.
 - Deportista: pantalla «Hoy» al entrar (saludo, lo de hoy en tarjetas
-  grandes con «Empezar sesión» / «Responder», tira de la semana, aviso para
+  grandes con «Empezar sesión» / «Responder», tira de la semana —al tocar un
+  día se ve lo de ese día ahí mismo (`todaySel`), o «Sin entrenamiento» si no
+  hay nada—, aviso para
   instalarla en el móvil que se puede ocultar), su semana con lo asignado, detalle de sesión (marcar
   bloques/ejercicios hechos, dejar RPE y comentarios, reproductor de
   vídeo incrustado), responder cuestionarios, historial. El RPE de la

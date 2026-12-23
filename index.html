@@ -334,13 +334,21 @@
   .today-card .meta{margin-bottom:12px;}
   .today-go{width:100%;justify-content:center;padding:12px 16px;font-size:15px;}
   .today-rest h3{font-size:17px;}
-  .week-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:620px;margin-bottom:16px;cursor:pointer;}
+  .week-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:620px;margin-bottom:16px;}
   .ws-day{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0;border-radius:12px;border:1px solid var(--line);background:var(--glass);font-size:10.5px;color:var(--chalk-dim);}
   .ws-day b{font-size:15px;color:var(--chalk);font-variant-numeric:tabular-nums;}
   .ws-day i{width:5px;height:5px;border-radius:50%;background:transparent;display:block;}
   .ws-day i.on{background:var(--yellow);}
-  .ws-day.is-today{background:var(--yellow);border-color:var(--yellow);color:#FFFFFF;box-shadow:var(--glow-red);}
-  .ws-day.is-today b{color:#FFFFFF;} .ws-day.is-today i.on{background:#FFFFFF;}
+  .ws-day{font:inherit;cursor:pointer;min-height:48px;}
+  .ws-day.is-now{border-color:var(--yellow);} .ws-day.is-now span{color:var(--yellow);font-weight:700;}
+  .ws-day.is-sel{background:var(--yellow);border-color:var(--yellow);color:#FFFFFF;box-shadow:var(--glow-red);}
+  .ws-day.is-sel span{color:#FFFFFF;} .ws-day.is-sel b{color:#FFFFFF;} .ws-day.is-sel i.on{background:#FFFFFF;}
+  .link-btn{background:none;border:0;padding:0;font:inherit;color:var(--yellow);font-weight:600;cursor:pointer;text-decoration:underline;}
+  .md-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:420px;}
+  .md-day{font:inherit;font-weight:700;min-height:42px;border-radius:10px;border:1px solid var(--line-strong);background:var(--glass);color:var(--chalk-dim);cursor:pointer;}
+  .md-day.on{background:var(--yellow);border-color:var(--yellow);color:#FFFFFF;}
+  .md-day.base{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);cursor:default;}
+  .md-sum{margin:8px 0 0;font-size:12.5px;}
   @media(max-width:760px){ .athlete-week{grid-template-columns:1fr;} .athlete-week .day-col{min-height:0;} }
   /* Instalar como app */
   .install-banner{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;max-width:620px;border:1px dashed var(--line-strong);border-radius:14px;padding:12px 14px;margin-bottom:16px;}
@@ -1170,7 +1178,7 @@ function renderSideNav(){
       <span class="nav-dot"></span>${n.label}
     </div>`).join('');
   el.querySelectorAll('[data-nav]').forEach(item=>{
-    item.addEventListener('click', ()=>{ view.section = item.getAttribute('data-nav'); weekOffset = 0; monthOffset = 0; render(); });
+    item.addEventListener('click', ()=>{ view.section = item.getAttribute('data-nav'); weekOffset = 0; monthOffset = 0; todaySel = null; render(); });
   });
   // En el móvil el menú se desliza de lado: deja a la vista el apartado en el que estás
   const act = el.querySelector('.nav-item.active');
@@ -3419,6 +3427,7 @@ function assignCopyForm(kind, id, fromDate){
   const others = state.athletes.filter(x=>x.id!==a.athleteId);
   openModal(`Asignar «${esc(a.templateName)}» a otro deportista`, `
     <div class="field"><label>Fecha</label><input type="date" id="f_date" value="${a.date}"></div>
+    ${multiDateHtml()}
     <fieldset><legend>Deportistas</legend><div class="check-list">
       ${others.map(x=>`<label class="check-row"><input type="checkbox" value="${x.id}" class="ath-check"> ${esc(x.name)}</label>`).join('') || '<div class="meta">No tienes más deportistas en tu equipo.</div>'}
     </div></fieldset>
@@ -3426,21 +3435,25 @@ function assignCopyForm(kind, id, fromDate){
     <div class="modal-actions"><button class="btn" id="cancelBtn">Cancelar</button><button class="btn btn-primary" id="saveBtn" ${others.length?'':'disabled'}>Asignar</button></div>
   `, (body)=>{
     body.querySelector('#cancelBtn').addEventListener('click', ()=>assignmentCard(kind, id, fromDate));
+    const md = wireMultiDate(body);
     const btn = body.querySelector('#saveBtn');
     btn.addEventListener('click', async ()=>{
       const date = body.querySelector('#f_date').value;
+      const dates = md.dates();
       const ids = Array.from(body.querySelectorAll('.ath-check:checked')).map(c=>c.value);
       if(!date){ toast('Elige una fecha.'); return; }
       if(!ids.length){ toast('Elige al menos un deportista.'); return; }
       let skipped = 0;
-      const copies = ids.filter(athleteId=>{
+      const pairs = [];
+      dates.forEach(date=>ids.forEach(athleteId=>pairs.push({date, athleteId})));
+      const copies = pairs.filter(({date, athleteId})=>{
         if(!isS && state.qAssignments.some(x=>x.athleteId===athleteId && x.date===date && x.templateId===a.templateId)){ skipped++; return false; }
         return true;
-      }).map(athleteId=>{
+      }).map(({date, athleteId})=>{
         const c = JSON.parse(JSON.stringify(a));
         c.id = uid(isS?'asg':'qasg'); c.athleteId = athleteId; c.date = date;
         c.status = 'pendiente'; c.completedAt = null;
-        if(isS){ c.rpe = null; c.athleteNotes = ''; (c.blocks||[]).forEach(b=>(b.exercises||[]).forEach(x=>{ x.done = false; })); }
+        if(isS){ c.rpe = null; c.athleteNotes = ''; delete c.durationDone; (c.blocks||[]).forEach(b=>(b.exercises||[]).forEach(x=>{ x.done = false; })); }
         else c.responses = {};
         return c;
       });
@@ -3449,7 +3462,7 @@ function assignCopyForm(kind, id, fromDate){
       const ok = await insertItems(isS?'session':'questionnaire', copies);
       if(!ok){ btn.disabled = false; btn.textContent = 'Asignar'; toast('No se ha podido asignar. Revisa tu conexión e inténtalo de nuevo.'); return; }
       (isS ? state.assignments : state.qAssignments).push(...copies);
-      toast(`Asignado a ${copies.length} deportista${copies.length>1?'s':''}`+(skipped?` (${skipped} ya lo tenía${skipped>1?'n':''})`:'')+'.');
+      toast(`Asignado a ${ids.length} deportista${ids.length>1?'s':''}${dates.length>1?` en ${dates.length} días`:''}`+(skipped?` (${skipped} ya lo tenía${skipped>1?'n':''})`:'')+'.');
       closeModal(); render();
     });
   });
@@ -3576,15 +3589,28 @@ function editAssignedSession(id){
   const a = state.assignments.find(x=>x.id===id); if(!a) return;
   a.blocks = migrateBlocks(a.blocks);
   const tpl = state.sessionTemplates.find(t=>t.id===a.templateId);
-  const extraHtml = tpl ? `<label class="check-row" style="margin-top:6px;"><input type="checkbox" id="f_applyTpl" checked>
-      Aplicar también estos cambios a la sesión «${esc(tpl.name)}» de la pestaña Sesiones</label>
-      <p class="meta" style="font-size:11.5px;margin:4px 0 0 0;">Lo ya asignado en otros días no cambia.</p>` : '';
+  const extraHtml = `<fieldset style="margin-top:6px;"><legend>¿Dónde se guardan los cambios?</legend>
+      <label class="check-row"><input type="radio" name="f_saveMode" value="day" ${tpl?'':'checked'}> Solo en este día</label>
+      ${tpl ? `<label class="check-row"><input type="radio" name="f_saveMode" value="tpl" checked> <span>En este día y en la sesión «${esc(tpl.name)}» de la pestaña Sesiones</span></label>` : ''}
+      <label class="check-row"><input type="radio" name="f_saveMode" value="new"> <span>En este día y como <b>sesión nueva</b> en la pestaña Sesiones (con el nombre de arriba)</span></label>
+      <p class="meta" style="font-size:11.5px;margin:4px 0 0 0;">Lo ya asignado en otros días no cambia.${tpl?` Con «sesión nueva», la original «${esc(tpl.name)}» se queda como estaba.`:''}</p></fieldset>`;
   sessionForm(null, null, {
     data: { id:a.id, name:a.templateName, focus:a.focus||'', duration:a.duration??null, tipo:tipoDe(a), impacto:a.impacto, rpeTarget:a.rpeTarget??null, __dominante:(weekPlanFor(a.athleteId, a.date)||{}).dominante||null, fuerza:a.fuerza??null, longForce:a.longForce??null, submetodo:a.submetodo??null, pieza:a.pieza??null, notes: a.notes ?? (tpl ? tpl.notes||'' : ''), blocks:a.blocks },
     title: `Editar sesión · ${fmtDate(a.date)} · ${esc(athleteName(a.athleteId))}`,
     saveLabel: 'Guardar cambios', hideFolder: true, extraHtml,
     onSave: async (edited, body)=>{
-      const applyTpl = !!(tpl && body.querySelector('#f_applyTpl') && body.querySelector('#f_applyTpl').checked);
+      const modeInp = body.querySelector('input[name="f_saveMode"]:checked');
+      const mode = modeInp ? modeInp.value : 'day';
+      const applyTpl = !!(tpl && mode==='tpl');
+      let newTpl = null;
+      if(mode==='new'){
+        const nm = edited.name.trim().toLowerCase();
+        if(state.sessionTemplates.some(t=>(t.name||'').trim().toLowerCase()===nm)){ toast('Ya tienes una sesión con ese nombre en Sesiones. Cámbiale el nombre para guardarla como nueva.'); return false; }
+        newTpl = { id:uid('sess'), name:edited.name, focus:edited.focus, notes:edited.notes, duration:edited.duration,
+          tipo:edited.tipo, impacto:edited.impacto, rpeTarget:edited.rpeTarget, fuerza:edited.fuerza, longForce:edited.longForce,
+          submetodo:edited.submetodo, pieza:edited.pieza, folderId: tpl ? (tpl.folderId||null) : null,
+          blocks: edited.blocks.map(b=>({ ...b, supersets: JSON.parse(JSON.stringify(b.supersets||[])), exercises:(b.exercises||[]).map(x=>{ const c = {...x}; delete c.done; return c; }) })) };
+      }
       const prev = JSON.parse(JSON.stringify(a));
       // Mantener lo que el deportista ya había marcado como hecho
       const doneById = {};
@@ -3593,6 +3619,7 @@ function editAssignedSession(id){
       a.tipo = edited.tipo; a.impacto = edited.impacto; a.rpeTarget = edited.rpeTarget;
       a.fuerza = edited.fuerza; a.longForce = edited.longForce; a.submetodo = edited.submetodo; a.pieza = edited.pieza;
       a.blocks = edited.blocks.map(b=>({ ...b, exercises:(b.exercises||[]).map(x=>({ ...x, done: doneById[x.id]||false })) }));
+      if(newTpl) a.templateId = newTpl.id;
       const ok = await updateItem(a);
       if(!ok){
         Object.keys(a).forEach(k=>delete a[k]); Object.assign(a, prev);
@@ -3606,7 +3633,8 @@ function editAssignedSession(id){
         tpl.blocks = edited.blocks.map(b=>({ ...b, exercises:(b.exercises||[]).map(x=>{ const c = {...x}; delete c.done; return c; }) }));
         persist('sessionTemplates');
       }
-      toast(applyTpl ? 'Sesión del día y plantilla actualizadas.' : 'Sesión del día actualizada.');
+      if(newTpl){ state.sessionTemplates.push(newTpl); persist('sessionTemplates'); }
+      toast(newTpl ? `Sesión del día actualizada y guardada como «${newTpl.name}» en Sesiones.` : applyTpl ? 'Sesión del día y plantilla actualizadas.' : 'Sesión del día actualizada.');
       render();
     }
   });
@@ -3699,6 +3727,43 @@ function dayMenu(date){
     }));
   });
 }
+// Elegir varios días a la vez: la fecha de #f_date + los días de la semana marcados,
+// durante N semanas (cuenta desde la fecha elegida).
+function multiDateHtml(){
+  return `<div class="field"><label>Repetir también estos días <span class="meta" style="font-weight:400;">(opcional)</span></label>
+    <div class="md-days">${'LMXJVSD'.split('').map((l,i)=>`<button type="button" class="md-day" data-mdi="${i}" aria-pressed="false">${l}</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px;align-items:center;gap:8px;flex-wrap:nowrap;"><span class="meta" style="white-space:nowrap;">Durante</span>
+      <select id="f_weeks">${Array.from({length:12},(_,k)=>`<option value="${k+1}">${k+1} semana${k?'s':''}</option>`).join('')}</select></div>
+    <p class="meta md-sum" id="mdSum"></p></div>`;
+}
+function wireMultiDate(body, pre){
+  const dateInp = body.querySelector('#f_date'), weeks = body.querySelector('#f_weeks'), sum = body.querySelector('#mdSum');
+  const btns = Array.from(body.querySelectorAll('[data-mdi]'));
+  const on = new Set((pre && pre.mdDays) || []);
+  if(pre && pre.mdWeeks) weeks.value = String(pre.mdWeeks);
+  const baseIdx = ()=> dateInp.value ? (new Date(dateInp.value+'T00:00:00').getDay()+6)%7 : -1;
+  const dates = ()=>{
+    if(!dateInp.value) return [];
+    const out = [], n = Number(weeks.value)||1, b = baseIdx();
+    for(let k=0; k<n*7; k++){
+      const d = addDays(dateInp.value, k), idx = (b+k)%7;
+      if(idx===b ? k%7===0 || on.has(idx) : on.has(idx)) out.push(d);
+    }
+    return out;
+  };
+  const paint = ()=>{
+    const b = baseIdx();
+    btns.forEach(x=>{ const i = Number(x.getAttribute('data-mdi')); const act = i===b || on.has(i);
+      x.classList.toggle('on', act); x.classList.toggle('base', i===b); x.setAttribute('aria-pressed', String(act)); });
+    const ds = dates();
+    sum.innerHTML = ds.length<=1 ? 'Solo ese día. Marca más días de la semana para repetirlo.'
+      : `Se asignará en <b>${ds.length} días</b>: ${ds.slice(0,8).map(d=>esc(fmtDate(d))).join(' · ')}${ds.length>8?'…':''}`;
+  };
+  btns.forEach(x=>x.addEventListener('click', ()=>{ const i = Number(x.getAttribute('data-mdi')); if(i===baseIdx()) return; on.has(i) ? on.delete(i) : on.add(i); paint(); }));
+  weeks.addEventListener('change', paint); dateInp.addEventListener('change', paint);
+  paint();
+  return { dates, state: ()=>({ mdDays:[...on], mdWeeks:Number(weeks.value)||1 }) };
+}
 function assignForm(prefill){
   if(!state.athletes.length){ toast('Primero añade al menos un deportista.'); return; }
   const pre = prefill || {};
@@ -3707,6 +3772,7 @@ function assignForm(prefill){
   const preQ = pre.qIds || [];
   const bodyHtml = `
     <div class="field"><label>Fecha</label><input type="date" id="f_date" value="${pre.date||todayISO()}"></div>
+    ${multiDateHtml()}
     <fieldset>
       <legend>Deportistas</legend>
       <div class="check-list">
@@ -3735,13 +3801,14 @@ function assignForm(prefill){
   `;
   const title = pre.mode==='session' ? 'Añadir sesión' : pre.mode==='questionnaire' ? 'Añadir cuestionario' : 'Asignar trabajo';
   openModal(title, bodyHtml, (body)=>{
+    const md = wireMultiDate(body, pre);
     // Recoge lo marcado en el formulario para volver a él tras crear una sesión
     const currentPrefill = (extra)=>Object.assign({
       date: body.querySelector('#f_date').value,
       athIds: Array.from(body.querySelectorAll('.ath-check:checked')).map(c=>c.value),
       qIds: Array.from(body.querySelectorAll('.q-check:checked')).map(c=>c.value),
       mode: pre.mode
-    }, extra||{});
+    }, md.state(), extra||{});
     const sessSelect = body.querySelector('#f_sess'), copySessBtn = body.querySelector('#copySessBtn');
     if(sessSelect && copySessBtn){
       sessSelect.addEventListener('change', ()=>{ copySessBtn.hidden = !sessSelect.value; });
@@ -3758,16 +3825,15 @@ function assignForm(prefill){
     }
     const newSessBtn = body.querySelector('#newSessBtn');
     if(newSessBtn) newSessBtn.addEventListener('click', ()=>{
-      const date = body.querySelector('#f_date').value;
-      const athIds = Array.from(body.querySelectorAll('.ath-check:checked')).map(c=>c.value);
-      const qIds = Array.from(body.querySelectorAll('.q-check:checked')).map(c=>c.value);
+      const back = currentPrefill();
       closeModal();
-      sessionForm(null, (newTpl)=>{ assignForm({date, athIds, qIds, mode: pre.mode, sessId: newTpl.id}); });
+      sessionForm(null, (newTpl)=>{ assignForm(Object.assign(back, {sessId: newTpl.id})); });
     });
     body.querySelector('#cancelBtn').addEventListener('click', closeModal);
     const assignBtn = body.querySelector('#saveBtn');
     assignBtn.addEventListener('click', async ()=>{
       const date = body.querySelector('#f_date').value;
+      const dates = md.dates();
       const athIds = Array.from(body.querySelectorAll('.ath-check:checked')).map(c=>c.value);
       const sessSel = body.querySelector('#f_sess');
       const sessId = sessSel ? sessSel.value : '';
@@ -3777,7 +3843,7 @@ function assignForm(prefill){
       if(!sessId && !qIds.length){ toast(showS && showQ ? 'Elige una sesión o un cuestionario.' : showS ? 'Elige una sesión.' : 'Elige al menos un cuestionario.'); return; }
       const newSessions = [], newQs = [];
       let skipped = 0;
-      athIds.forEach(athleteId=>{
+      dates.forEach(date=>athIds.forEach(athleteId=>{
         if(sessId){
           const tpl = state.sessionTemplates.find(s=>s.id===sessId);
           newSessions.push({
@@ -3799,7 +3865,7 @@ function assignForm(prefill){
             questions: JSON.parse(JSON.stringify(tpl.questions)), responses:{}, status:'pendiente', completedAt:null
           });
         });
-      });
+      }));
       const skipMsg = skipped ? ` (${skipped} cuestionario${skipped>1?'s':''} no se ${skipped>1?'han':'ha'} repetido porque ya estaba${skipped>1?'n':''} asignado${skipped>1?'s':''} ese día)` : '';
       if(!newSessions.length && !newQs.length){ toast('Nada nuevo que asignar'+skipMsg+'.'); return; }
       assignBtn.disabled = true; assignBtn.textContent = 'Asignando...';
@@ -3818,7 +3884,7 @@ function assignForm(prefill){
           : 'No se ha podido asignar. Revisa tu conexión e inténtalo de nuevo.');
         render(); return;
       }
-      toast('Asignado correctamente'+skipMsg+'.');
+      toast((dates.length>1 ? `Asignado en ${dates.length} días` : 'Asignado correctamente')+skipMsg+'.');
       closeModal(); render();
     });
   });
@@ -3879,11 +3945,15 @@ function renderAthletePicker(main){
 
 /* ==================== ATHLETE: HOY ==================== */
 // Lo primero que ve el deportista: qué le toca hoy, en grande y con un botón.
+// Día elegido en la tira de la semana de «Hoy» (null = hoy)
+let todaySel = null;
 function renderAthleteToday(main){
   const today = todayISO();
+  if(!todaySel || startOfWeek(todaySel)!==startOfWeek(today)) todaySel = today;
+  const sel = todaySel, isToday = sel===today;
   const mine = list=>list.filter(a=>a.athleteId===view.athleteId);
-  const sess = mine(state.assignments).filter(a=>a.date===today);
-  const qs = mine(state.qAssignments).filter(a=>a.date===today);
+  const sess = mine(state.assignments).filter(a=>a.date===sel);
+  const qs = mine(state.qAssignments).filter(a=>a.date===sel);
   const all = [...sess.map(a=>({...a,_kind:'sesión'})), ...qs.map(a=>({...a,_kind:'cuestionario'}))];
   const pending = all.filter(a=>a.status!=='completada');
   const next = [...mine(state.assignments).map(a=>({...a,_kind:'sesión'})), ...mine(state.qAssignments).map(a=>({...a,_kind:'cuestionario'}))]
@@ -3908,28 +3978,28 @@ function renderAthleteToday(main){
   const strip = [0,1,2,3,4,5,6].map(i=>{
     const d = addDays(monday,i);
     const has = mine(state.assignments).some(a=>a.date===d) || mine(state.qAssignments).some(a=>a.date===d);
-    return `<div class="ws-day ${d===today?'is-today':''}"><span>${'LMXJVSD'[i]}</span><b>${Number(d.slice(8))}</b><i class="${has?'on':''}"></i></div>`;
+    return `<button type="button" class="ws-day ${d===sel?'is-sel':''} ${d===today?'is-now':''}" data-day="${d}" aria-pressed="${d===sel}" aria-label="${esc(fmtDate(d))}${has?' · tiene trabajo':''}"><span>${'LMXJVSD'[i]}</span><b>${Number(d.slice(8))}</b><i class="${has?'on':''}"></i></button>`;
   }).join('');
   main.innerHTML = `
     <div class="today-head">
-      <p class="meta">${esc((d=>d.charAt(0).toUpperCase()+d.slice(1))(new Date().toLocaleDateString('es-ES',{weekday:'long', day:'numeric', month:'long'})))}</p>
+      <p class="meta">${esc((d=>d.charAt(0).toUpperCase()+d.slice(1))(new Date(sel+'T00:00:00').toLocaleDateString('es-ES',{weekday:'long', day:'numeric', month:'long'})))}${isToday?'':' · <button type="button" class="link-btn" id="backToday">Volver a hoy</button>'}</p>
       <h2>${hello}${firstName?', '+esc(firstName):''}</h2>
-      <p class="meta">${!all.length ? 'Hoy no tienes nada programado.' : pending.length ? `Hoy tienes ${pending.length} cosa${pending.length===1?'':'s'} pendiente${pending.length===1?'':'s'}.` : '¡Lo de hoy ya está hecho! 💪'}</p>
+      <p class="meta">${isToday
+        ? (!all.length ? 'Hoy no tienes nada programado.' : pending.length ? `Hoy tienes ${pending.length} cosa${pending.length===1?'':'s'} pendiente${pending.length===1?'':'s'}.` : '¡Lo de hoy ya está hecho! 💪')
+        : (!all.length ? 'Este día no tienes nada programado.' : pending.length ? `Este día tienes ${pending.length} cosa${pending.length===1?'':'s'} pendiente${pending.length===1?'':'s'}.` : '¡Lo de este día ya está hecho! 💪')}</p>
     </div>
     ${installBannerHtml()}
-    <div class="week-strip" id="weekStrip" role="button" tabindex="0" title="Ver mi semana">${strip}</div>
+    <div class="week-strip" id="weekStrip">${strip}</div>
     <div class="today-list">
-      ${all.length ? all.map(card).join('') : `<div class="today-card today-rest"><h3>Día de descanso</h3><p class="meta">Recupera bien. ${next ? `Lo próximo: <b>${esc(next.templateName)}</b> el ${esc(fmtDate(next.date))}.` : 'Tu entrenador aún no ha programado nada más.'}</p></div>`}
+      ${all.length ? all.map(card).join('') : !isToday ? `<div class="today-card today-rest"><h3>Sin entrenamiento</h3><p class="meta">Este día no tienes sesiones ni cuestionarios: descanso.</p></div>` : `<div class="today-card today-rest"><h3>Día de descanso</h3><p class="meta">Recupera bien. ${next ? `Lo próximo: <b>${esc(next.templateName)}</b> el ${esc(fmtDate(next.date))}.` : 'Tu entrenador aún no ha programado nada más.'}</p></div>`}
     </div>
     <a class="guide-link" href="${GUIDE_URL}" target="_blank" rel="noopener">📘 ¿Dudas con la app? <b>Abre la guía de uso</b></a>`;
   main.querySelectorAll('.today-go').forEach(b=>b.addEventListener('click', ()=>{
     const id = b.getAttribute('data-id');
     if(b.getAttribute('data-kind')==='sesión') viewSessionAssignment(id,false); else viewQAssignment(id,false);
   }));
-  const ws = main.querySelector('#weekStrip');
-  const goWeek = ()=>{ view.section='week'; weekOffset=0; render(); };
-  ws.addEventListener('click', goWeek);
-  ws.addEventListener('keydown', e=>{ if(e.key==='Enter') goWeek(); });
+  main.querySelectorAll('[data-day]').forEach(b=>b.addEventListener('click', ()=>{ todaySel = b.getAttribute('data-day'); render(); }));
+  const bt = main.querySelector('#backToday'); if(bt) bt.addEventListener('click', ()=>{ todaySel = null; render(); });
   wireInstallBanner(main);
 }
 
