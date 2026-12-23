@@ -553,6 +553,13 @@ const SUPABASE_KEY = 'sb_publishable_6gH5qHTYFqiWSrwDFm5Hyg_kDxVOkjA';
 // hay que pedir la contraseña nueva antes de nada (se mira antes de crear el cliente,
 // porque el cliente limpia la dirección al leerla).
 let recoveryMode = /type=recovery/.test(location.hash);
+// Si el enlace del correo ya no vale (caducado, ya usado o sustituido por otro más
+// nuevo), Supabase vuelve a la app con un error en la dirección: lo leemos para explicarlo.
+const recoveryLinkError = (()=>{
+  const h = new URLSearchParams(location.hash.replace(/^#/,'')), q = new URLSearchParams(location.search);
+  const code = h.get('error_code') || q.get('error_code');
+  return code || ((h.get('error') || q.get('error')) ? 'error' : null);
+})();
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 sb.auth.onAuthStateChange((event)=>{
   if(event==='PASSWORD_RECOVERY' && !recoveryMode){ recoveryMode = true; authMode = 'recovery'; renderAuthScreen(); }
@@ -898,8 +905,14 @@ async function doRecover(){
   const btn = document.getElementById('recoverBtn'); btn.disabled = true; btn.textContent = 'Guardando…';
   const { error } = await sb.auth.updateUser({ password: p1 });
   if(error){
+    console.error(error);
     btn.disabled = false; btn.textContent = 'Guardar y entrar';
-    toast('No se ha podido cambiar la contraseña. El enlace puede haber caducado: pide otro desde «¿Olvidaste tu contraseña?».');
+    const code = error.code || '', msg = (error.message||'').toLowerCase();
+    // Mensaje según el motivo real, para no culpar siempre al enlace
+    if(code==='same_password' || msg.includes('different from the old')) toast('La contraseña nueva tiene que ser distinta de la anterior.');
+    else if(code==='weak_password' || msg.includes('weak') || msg.includes('at least')) toast('Esa contraseña es demasiado débil. Usa al menos 8 caracteres mezclando letras y números.');
+    else if(msg.includes('session') || code==='session_not_found' || code==='session_expired') toast('El enlace ha caducado. Pide uno nuevo desde «¿Olvidaste tu contraseña?» y usa solo el último correo.');
+    else toast('No se ha podido cambiar la contraseña ('+(error.message||'error desconocido')+').');
     return;
   }
   recoveryMode = false;
@@ -3127,6 +3140,12 @@ function renderAthleteHistory(main){
   else { authMode = 'login'; }
 
   const { data: { session } } = await sb.auth.getSession();
+  if(recoveryLinkError && !session){
+    authMode = 'login'; renderAuthScreen();
+    try{ history.replaceState(null, '', APP_URL); }catch(e){}
+    toast('Ese enlace ya no vale: caduca a la hora y solo funciona el último correo que pediste. Pide uno nuevo en «¿Olvidaste tu contraseña?».');
+    return;
+  }
   if(recoveryMode){ authMode = 'recovery'; renderAuthScreen(); return; }
   if(session){
     await afterAuth();
