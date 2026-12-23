@@ -144,19 +144,32 @@ varios entrenadores independientes, cada uno con su propio equipo.
   instalarla en el móvil que se puede ocultar), su semana con lo asignado, detalle de sesión (marcar
   bloques/ejercicios hechos, dejar RPE y comentarios, reproductor de
   vídeo incrustado), responder cuestionarios, historial.
-- Carga y seguimiento (bloque 2): las sesiones tienen `duration` (minutos
-  previstos, en la plantilla y copiada al asignar) y al completarlas el
-  deportista pone RPE y `durationDone`. Carga = RPE × minutos (sRPE, en UA):
-  `sessionLoad`, `sessionMinutes`. Wellness de un cuestionario tipo
-  'wellness' = media de sus escalas pasada a 0-100 (`wellnessScore`).
-  `athleteStats` da carga de 8 semanas, últimos 7 días frente a los 7
-  anteriores, relación agudo:crónico (7 d / media semanal de 28 d),
-  wellness 28 días, cumplimiento 28 días y avisos (subida brusca > 1,5,
-  wellness < 50/65, cumplimiento < 60 %). Panel: tabla «Estado del equipo»;
-  ficha «Progreso» (`athleteProgress`) con gráficas SVG propias
-  (`weeklyLoadChart`, `wellnessChart`); el historial del deportista muestra
-  su evolución. Planificación (vista Semana): «Copiar semana» a otra semana
-  y/o a otros deportistas (`copyWeekForm`).
+- **Sistema de carga: `ESPECIFICACION-CARGA-Y-ENTRENAMIENTO.md` es la fuente
+  de verdad** (no inventar coeficientes, umbrales ni textos). Fase A hecha:
+  cada sesión (plantilla y asignada) tiene `tipo` (4 tipos), `impacto`
+  (Verde/Amarillo/Rojo solo en Preparación Física; en los demás se deriva),
+  `rpeTarget` (0-10) y `duration` (0-300); el deportista registra `rpe`
+  (0-10) y `durationDone`. Todo en el bloque «DOMINIO · CARGA» de
+  index.html (funciones puras, nada se guarda): `cargaSesion` (cruda =
+  RPE × min, con RPE real o, si no, el objetivo = «previsto»; ponderada =
+  cruda × coeficiente; peaje), `dayLoads` (varias sesiones el mismo día se
+  suman), `weekMetrics` (lunes-domingo: suma, media, DE n-1, monotonía,
+  strain, peaje; estado Cerrada / Sin cerrar / En curso / Prevista),
+  `acwrOn` (7 d / (28 d / 4), desde el día 28 del plan; series total, pf y
+  dep), `athleteLoad` (avisos: monotonía > 2 y |Δ| > 25 % solo en semanas
+  cerradas; ACWR < 0,8 o > 1,5). Sesiones antiguas sin tipo = PF Amarillo.
+  Coeficientes y eje (cruda/ponderada) en Opciones del entrenador → app_data
+  `load-settings` (el deportista usa los de por defecto y la cruda).
+  Pruebas: `node tests/carga.test.js` (casos del apartado 11).
+  Pendiente: fase B (readiness con las 6 preguntas), C (fuerza, Long Force,
+  pieza), D (perfil y plantilla semanal). El wellness actual (0-100,
+  `wellnessScore`) es provisional hasta la fase B.
+- Panel: tabla «Estado del equipo»; ficha «Progreso» (`athleteProgress`)
+  con gráficas SVG propias (`weeklyLoadChart` registrado/previsto,
+  `acwrChart` 3 series con banda 0,8-1,5) y tabla de semanas; el historial
+  del deportista muestra su evolución. Planificación (vista Semana): «Copiar
+  semana» a otra semana y/o a otros deportistas (`copyWeekForm`). En el
+  calendario cada sesión lleva el color de su impacto.
 - Ver una sesión/cuestionario (deportista o entrenador) se abre en una
   hoja superpuesta (`openSheet`/`closeSheet`, pantalla completa en móvil).
   La sesión se pinta en tarjetas por ejercicio (miniatura del vídeo que se
@@ -167,7 +180,8 @@ varios entrenadores independientes, cada uno con su propio equipo.
 ## Convenciones a mantener
 - Un solo archivo `index.html`, nada de build step ni dependencias npm.
 - Los cambios se prueban abriendo el archivo o la URL de Netlify
-  directamente — no hay entorno de test automatizado.
+  directamente. La única prueba automática es `node tests/carga.test.js`
+  (cálculos de carga); ejecútala si tocas el bloque «DOMINIO · CARGA».
 - Antonio (el usuario) no es programador: explica los cambios en lenguaje
   sencillo cuando apliques algo importante, y evita dar por hecho jerga
   técnica.

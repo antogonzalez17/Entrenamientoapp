@@ -51,6 +51,7 @@
     --logo-tile:transparent;
     --font-display:'Outfit',system-ui,sans-serif;
     --font-body:'DM Sans',system-ui,sans-serif;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
   }
   /* Tema «Estudio claro»: blanco roto, texto negro y el rojo solo para actuar */
   :root[data-theme="light"]{
@@ -80,6 +81,7 @@
     --logo-tile:#111113;
     --font-display:'Plus Jakarta Sans',system-ui,sans-serif;
     --font-body:'Plus Jakarta Sans',system-ui,sans-serif;
+    --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
@@ -239,6 +241,33 @@
   .day-item-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
   .item-actions{display:flex;gap:6px;flex-wrap:wrap;}
   .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  /* Carga: campos, chips de impacto y tablas */
+  .load-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+  .load-fields select:disabled,.load-fields input:disabled{opacity:.6;}
+  .imp-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;}
+  .imp-chip::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--imp);}
+  .day-item[style*="--imp"]:not(.is-q){border-left:4px solid var(--imp);}
+  .month-chip[style*="--imp"]:not(.is-q){border-left:3px solid var(--imp);}
+  .coef-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;}
+  .week-table td,.week-table th{white-space:nowrap;font-size:12.5px;}
+  .week-table tr.is-pred td{opacity:.6;}
+  .team-table th small{font-weight:500;color:var(--chalk-faint);}
+  .state-chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--chalk-dim);}
+  .state-chip.st-cerrada{color:var(--chalk);border-color:var(--line-strong);}
+  .state-chip.st-en-curso{color:var(--yellow);border-color:var(--yellow);}
+  .load-notes{margin-top:12px;font-size:12.5px;color:var(--chalk-dim);}
+  .load-notes summary{cursor:pointer;color:var(--chalk);font-weight:600;}
+  .load-notes p{margin:8px 0;line-height:1.5;}
+  .ch-bar-reg{fill:var(--yellow);}
+  .ch-bar-pred{fill:var(--yellow);opacity:.32;}
+  .ch-axis-strong{fill:var(--chalk);font-weight:700;}
+  .ch-band{fill:var(--chalk);opacity:.06;}
+  .ch-acwr{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;}
+  .ch-acwr.s1{stroke:var(--series-1);} .ch-acwr.s2{stroke:var(--series-2);} .ch-acwr.s3{stroke:var(--series-3);}
+  .ch-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--chalk-dim);margin-bottom:4px;}
+  .ch-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;}
+  .ch-legend i.s1{background:var(--series-1);} .ch-legend i.s2{background:var(--series-2);} .ch-legend i.s3{background:var(--series-3);}
+  .ch-legend i.band{height:10px;background:var(--chalk);opacity:.15;}
   /* Estado del equipo y gráficas */
   .team-row{cursor:pointer;}
   .team-row:hover td, .team-row:focus td{background:var(--yellow-dim);}
@@ -676,6 +705,7 @@ let state = {
   sessionFolders: [],
   youtube: {},
   athleteNotes: {},
+  loadSettings: {},
   assignments: [],
   qAssignments: []
 };
@@ -771,7 +801,7 @@ async function movePrivateNotes(){
   }
 }
 async function loadAll(){
-  const [exercises, sessionTemplates, qTemplates, items, athletes, exerciseFolders, sessionFolders, youtube, athleteNotes] = await Promise.all([
+  const [exercises, sessionTemplates, qTemplates, items, athletes, exerciseFolders, sessionFolders, youtube, athleteNotes, loadSettings] = await Promise.all([
     loadKey('exercises', []),
     loadKey('session-templates', []),
     loadKey('questionnaire-templates', defaultQuestionnaires()),
@@ -780,13 +810,14 @@ async function loadAll(){
     view.role==='coach' ? loadKey('exercise-folders', []) : [],
     view.role==='coach' ? loadKey('session-folders', []) : [],
     view.role==='coach' ? loadKey('youtube-settings', {}) : {},
-    view.role==='coach' ? loadKey('athlete-notes', {}) : {}
+    view.role==='coach' ? loadKey('athlete-notes', {}) : {},
+    view.role==='coach' ? loadKey('load-settings', {}) : {}
   ]);
   const assignments = items.session, qAssignments = items.questionnaire;
   const migratedExercises = exercises.map(e=>({...e, categories: Array.isArray(e.categories) ? e.categories : (e.category ? [e.category] : [])}));
   const migratedSessionTemplates = sessionTemplates.map(s=>({...s, blocks: migrateBlocks(s.blocks)}));
   const migratedAssignments = assignments.map(a=>({...a, blocks: migrateBlocks(a.blocks)}));
-  state = {athletes, exercises:migratedExercises, sessionTemplates:migratedSessionTemplates, qTemplates, exerciseFolders, sessionFolders, youtube: youtube||{}, athleteNotes: athleteNotes||{}, assignments:migratedAssignments, qAssignments};
+  state = {athletes, exercises:migratedExercises, sessionTemplates:migratedSessionTemplates, qTemplates, exerciseFolders, sessionFolders, youtube: youtube||{}, athleteNotes: athleteNotes||{}, loadSettings: loadSettings||{}, assignments:migratedAssignments, qAssignments};
   if(view.role==='coach') movePrivateNotes();
   loaded = true;
 }
@@ -812,7 +843,7 @@ async function persist(key, silent){
     exercises:'exercises', sessionTemplates:'session-templates',
     qTemplates:'questionnaire-templates',
     exerciseFolders:'exercise-folders', sessionFolders:'session-folders',
-    youtube:'youtube-settings', athleteNotes:'athlete-notes'
+    youtube:'youtube-settings', athleteNotes:'athlete-notes', loadSettings:'load-settings'
   };
   return await saveKey(map[key], state[key], silent);
 }
@@ -1227,6 +1258,16 @@ function renderSettings(main){
         <strong>Estudio claro</strong><small>Blanco y limpio. Se lee mejor al sol.</small>
       </button>
     </div>
+    ${view.role==='coach' ? `<h3 style="font-size:15px;margin:26px 0 10px;">Carga</h3>
+    <div class="card settings-card">
+      <p class="meta" style="margin-bottom:10px;">Coeficientes de la carga ponderada (carga cruda × coeficiente). La cruda siempre se muestra al lado.</p>
+      <div class="coef-grid">
+        ${[['pfVerde','Preparación Física · Verde'],['pfAmarillo','Preparación Física · Amarillo'],['pfRojo','Preparación Física · Rojo'],['deporte','Deporte-Entrenamiento'],['compet','Deporte-Competición']].map(([k,l])=>`<div class="field"><label>${l}</label><input type="number" step="0.01" min="0" id="coef_${k}" value="${loadCfg().coefs[k]}"></div>`).join('')}
+      </div>
+      <div class="field" style="max-width:320px;"><label>Eje para métricas y avisos</label><select id="f_axis"><option value="cruda" ${loadCfg().axis==='cruda'?'selected':''}>Carga cruda (por defecto)</option><option value="ponderada" ${loadCfg().axis==='ponderada'?'selected':''}>Carga ponderada</option></select></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" id="saveCoefs">Guardar</button><button class="btn btn-sm" id="resetCoefs">Volver a los valores iniciales</button></div>
+      ${LOAD_NOTES}
+    </div>` : ''}
     <h3 style="font-size:15px;margin:26px 0 10px;">Instalar en el móvil</h3>
     <div class="card settings-card">${isInstalled() ? '<p class="meta">✓ Ya estás usando la app instalada.</p>' : installStepsHtml()}</div>
     <h3 style="font-size:15px;margin:26px 0 10px;">Privacidad</h3>
@@ -1236,6 +1277,25 @@ function renderSettings(main){
       ${view.role==='athlete' ? `<hr class="settings-sep"><p class="meta" style="margin-bottom:10px;">Borra tu cuenta y todos tus datos de entrenamiento. No se puede deshacer.</p><button class="btn btn-danger btn-sm" id="deleteAccBtn">Borrar mi cuenta</button>` : ''}
     </div>`;
   wireInstallBanner(main);
+  const saveCoefs = main.querySelector('#saveCoefs');
+  if(saveCoefs){
+    const store = async (coefs, axis)=>{
+      const prev = state.loadSettings;
+      state.loadSettings = { coefs, axis };
+      if(await persist('loadSettings', true)){ toast('Ajustes de carga guardados. Todo el histórico se recalcula con ellos.'); render(); }
+      else { state.loadSettings = prev; toast('No se han podido guardar. Revisa tu conexión.'); }
+    };
+    saveCoefs.addEventListener('click', ()=>{
+      const coefs = {};
+      for(const k of Object.keys(COEF_DEFECTO)){
+        const v = Number(main.querySelector('#coef_'+k).value);
+        if(!(v>0) || v>10){ toast('Cada coeficiente tiene que ser un número mayor que 0.'); return; }
+        coefs[k] = v;
+      }
+      store(coefs, main.querySelector('#f_axis').value);
+    });
+    main.querySelector('#resetCoefs').addEventListener('click', ()=>store({...COEF_DEFECTO}, 'cruda'));
+  }
   main.querySelector('#privacyBtn').addEventListener('click', showPrivacy);
   const del = main.querySelector('#deleteAccBtn'); if(del) del.addEventListener('click', deleteAccountFlow);
   main.querySelectorAll('[data-theme-opt]').forEach(b=>b.addEventListener('click', async ()=>{
@@ -1305,14 +1365,19 @@ function renderCoachPanel(main){
       </div>
     </div>
     <h3 style="font-size:15px;margin-bottom:4px;">Estado del equipo</h3>
-    <p class="meta" style="margin-bottom:10px;">Toca un deportista para ver sus gráficas.</p>
-    <div class="table-scroll" style="margin-bottom:22px;"><table class="team-table">
-      <thead><tr><th>Deportista</th><th class="num">Carga 7 días</th><th class="num">vs. 7 anteriores</th><th class="num">Wellness 7 d</th><th class="num">Cumplimiento</th><th>Avisos</th></tr></thead>
-      <tbody>${state.athletes.map(a=>{ const st = athleteStats(a.id), ch = pctChange(st.last7, st.prev7);
-        return `<tr class="team-row" data-prog="${a.id}" tabindex="0"><td><strong>${esc(a.name)}</strong></td><td class="num">${st.last7} UA</td>
-          <td class="num">${ch==null?'—':(ch>=0?'+':'')+ch+'%'}</td><td class="num">${st.wellness7==null?'—':st.wellness7}</td>
-          <td class="num">${st.compliance==null?'—':st.compliance+'%'}</td><td>${alertChips(st.alerts)}</td></tr>`; }).join('') || `<tr><td colspan="6" class="meta">Aún no tienes deportistas.</td></tr>`}</tbody>
+    <p class="meta" style="margin-bottom:10px;">Toca un deportista para ver su carga semana a semana y su ACWR. Los avisos solo salen de semanas cerradas y del ACWR de hoy.</p>
+    <div class="table-scroll" style="margin-bottom:8px;"><table class="team-table">
+      <thead><tr><th>Deportista</th><th class="num">Semana en curso<br><small>cruda · ponderada</small></th><th class="num">Última cerrada<br><small>cruda · ponderada</small></th><th class="num">Δ</th><th class="num">Monotonía</th><th class="num">Peaje<br><small>en curso</small></th><th class="num">ACWR</th><th>Avisos</th></tr></thead>
+      <tbody>${state.athletes.map(a=>{ const L = athleteLoad(a.id), c = L.current, lc = L.lastClosed;
+        return `<tr class="team-row" data-prog="${a.id}" tabindex="0"><td><strong>${esc(a.name)}</strong></td>
+          <td class="num">${fmtN(c.cruda)} · ${fmtN(c.ponderada)}</td>
+          <td class="num">${lc ? fmtN(lc.cruda)+' · '+fmtN(lc.ponderada) : '—'}</td>
+          <td class="num">${lc && lc.delta!=null ? (lc.delta>=0?'+':'')+fmtN(lc.delta*100)+'%' : '—'}</td>
+          <td class="num">${lc ? fmtN(lc.monotonia,2) : '—'}</td><td class="num">${fmtN(c.peaje,1)}</td>
+          <td class="num">${L.acwrReady ? fmtN(L.acwr.total,2) : '<small>requiere 28 días</small>'}</td>
+          <td>${alertChips(L.alerts)}</td></tr>`; }).join('') || `<tr><td colspan="8" class="meta">Aún no tienes deportistas.</td></tr>`}</tbody>
     </table></div>
+    <p class="meta" style="font-size:11.5px;margin-bottom:22px;">Monotonía, Δ y ACWR se calculan sobre la carga ${loadCfg().axis}. Puedes cambiarlo, y los coeficientes, en Opciones.</p>
     <h3 style="font-size:15px;margin-bottom:10px;">Comentarios recientes de deportistas</h3>
     <div id="recentFeedback"></div>
   `;
@@ -1332,11 +1397,162 @@ function renderCoachPanel(main){
   }
 }
 
-/* ==================== CARGA, WELLNESS Y CUMPLIMIENTO ==================== */
-// Carga de sesión (método sRPE de Foster): RPE (1-10) × minutos. Unidad: UA (unidades arbitrarias).
-function sessionMinutes(a){ return Number(a.durationDone) || Number(a.duration) || null; }
-function sessionLoad(a){ const m = sessionMinutes(a); return (a.status==='completada' && Number(a.rpe) && m) ? Math.round(Number(a.rpe)*m) : null; }
-// Wellness de un cuestionario: media de sus preguntas de escala, pasada a 0-100
+/* ==================== CAMPOS DE CARGA EN EL EDITOR ==================== */
+// Reglas de bloqueo: en Preparación Física el impacto se elige (Verde/Amarillo/Rojo);
+// en los otros tipos se deriva y no se edita; en Descanso tampoco hay RPE ni minutos.
+function wireLoadFields(body, s){
+  const tipoSel = body.querySelector('#f_tipo'), impSel = body.querySelector('#f_impacto');
+  const rpeT = body.querySelector('#f_rpeTarget'), dur = body.querySelector('#f_duration');
+  if(!tipoSel) return;
+  let pfImpact = IMPACTOS_PF.includes(s.impacto) ? s.impacto : 'Amarillo';
+  const sync = ()=>{
+    const t = tipoSel.value;
+    if(t==='Preparación Física'){
+      impSel.disabled = false;
+      impSel.innerHTML = IMPACTOS_PF.map(i=>`<option ${i===pfImpact?'selected':''}>${i}</option>`).join('');
+    } else {
+      impSel.disabled = true;
+      impSel.innerHTML = `<option>${impactoEfectivo(t)}</option>`;
+    }
+    impSel.style.borderLeft = '4px solid '+IMPACTO_COLOR[impactoEfectivo(t, impSel.value)];
+    const rest = t==='Descanso';
+    rpeT.disabled = rest; dur.disabled = rest;
+    if(rest){ rpeT.value = ''; dur.value = ''; }
+  };
+  tipoSel.addEventListener('change', sync);
+  impSel.addEventListener('change', ()=>{ if(tipoSel.value==='Preparación Física') pfImpact = impSel.value; sync(); });
+  sync();
+}
+function readLoadFields(body){
+  const tipo = body.querySelector('#f_tipo').value;
+  const impacto = impactoEfectivo(tipo, body.querySelector('#f_impacto').value);
+  const rv = body.querySelector('#f_rpeTarget').value, dv = body.querySelector('#f_duration').value;
+  const rpeTarget = tipo==='Descanso' || rv==='' ? null : Number(rv);
+  const duration = tipo==='Descanso' ? 0 : (dv==='' ? null : Number(dv));
+  if(rpeTarget!=null && (!Number.isInteger(rpeTarget) || rpeTarget<0 || rpeTarget>10)) return { error:'El RPE objetivo va de 0 a 10.' };
+  if(duration!=null && (duration<0 || duration>300)) return { error:'Los minutos van de 0 a 300.' };
+  return { values:{ tipo, impacto, rpeTarget, duration } };
+}
+
+/* ==================== DOMINIO · CARGA ==================== */
+// Reglas de ESPECIFICACION-CARGA-Y-ENTRENAMIENTO.md (fuente de verdad: no inventar
+// coeficientes, umbrales ni redacciones). Funciones puras: nada de esto se guarda,
+// todo se recalcula a partir de las sesiones asignadas.
+const TIPOS = ['Preparación Física','Deporte-Entrenamiento','Deporte-Competición','Descanso'];
+const IMPACTOS_PF = ['Verde','Amarillo','Rojo'];
+const IMPACTO_COLOR = { Verde:'#3f9142', Amarillo:'#d9a521', Rojo:'#cf2e2e', Deporte:'#c76a8b', 'Competición':'#9c4f7d', Descanso:'#5f92aa' };
+const PEAJE = { Verde:1, Amarillo:2, Rojo:3, Deporte:3, 'Competición':3.5, Descanso:0 };
+const COEF_DEFECTO = { pfVerde:0.90, pfAmarillo:1.00, pfRojo:1.15, deporte:1.30, compet:1.50 };
+const UMBRALES = { monotonia:2.0, deltaSemanal:0.25, acwrMin:0.8, acwrMax:1.5 };
+// Sesiones antiguas sin clasificar: Preparación Física · Amarillo (coeficiente 1,00)
+function tipoDe(a){ return TIPOS.includes(a && a.tipo) ? a.tipo : 'Preparación Física'; }
+function impactoEfectivo(tipo, impacto){
+  if(tipo==='Deporte-Entrenamiento') return 'Deporte';
+  if(tipo==='Deporte-Competición') return 'Competición';
+  if(tipo==='Descanso') return 'Descanso';
+  return IMPACTOS_PF.includes(impacto) ? impacto : 'Amarillo';
+}
+function coeficiente(tipo, impacto, coefs){
+  if(tipo==='Deporte-Competición') return coefs.compet;
+  if(tipo==='Deporte-Entrenamiento') return coefs.deporte;
+  if(impacto==='Rojo') return coefs.pfRojo;
+  if(impacto==='Amarillo') return coefs.pfAmarillo;
+  return coefs.pfVerde;
+}
+const numOrNull = v=>(v===null || v===undefined || v==='' || isNaN(Number(v))) ? null : Number(v);
+// Carga de una sesión. RPE: el real si el deportista lo registró; si no, el objetivo del entrenador.
+function cargaSesion(a, coefs){
+  const tipo = tipoDe(a), impacto = impactoEfectivo(tipo, a.impacto);
+  if(tipo==='Descanso') return { tipo, impacto, raw:0, weighted:0, peaje:0, registered:true, rpe:null, mins:0, coef:0, missing:false };
+  const registered = a.status==='completada' && numOrNull(a.rpe)!=null;
+  const rpe = registered ? numOrNull(a.rpe) : numOrNull(a.rpeTarget);
+  const mins = registered ? (numOrNull(a.durationDone) ?? numOrNull(a.duration)) : numOrNull(a.duration);
+  const raw = (rpe!=null && mins!=null) ? rpe*mins : 0;
+  const coef = coeficiente(tipo, impacto, coefs);
+  return { tipo, impacto, raw, weighted: Math.round(raw*coef*100)/100, peaje: PEAJE[impacto], registered, rpe, mins, coef, missing: rpe==null || mins==null };
+}
+function loadCfg(){
+  const c = (state && state.loadSettings) || {};
+  return { coefs: Object.assign({}, COEF_DEFECTO, c.coefs||{}), axis: c.axis==='ponderada' ? 'ponderada' : 'cruda' };
+}
+// Carga por día (si hay varias sesiones el mismo día, se suman). Series: total, pf, dep.
+function dayLoads(sessions, coefs){
+  const map = {};
+  sessions.forEach(a=>{
+    const c = cargaSesion(a, coefs);
+    const d = map[a.date] = map[a.date] || { raw:0, weighted:0, rawReg:0, wReg:0, peaje:0, pfRaw:0, pfW:0, depRaw:0, depW:0, pending:0 };
+    d.raw += c.raw; d.weighted += c.weighted; d.peaje += c.peaje;
+    if(c.registered){ d.rawReg += c.raw; d.wReg += c.weighted; } else d.pending++;
+    if(c.tipo==='Preparación Física'){ d.pfRaw += c.raw; d.pfW += c.weighted; }
+    if(c.tipo==='Deporte-Entrenamiento' || c.tipo==='Deporte-Competición'){ d.depRaw += c.raw; d.depW += c.weighted; }
+  });
+  return map;
+}
+function dayValue(map, date, axis, series){
+  const d = map[date]; if(!d) return 0;
+  const w = axis==='ponderada';
+  if(series==='pf') return w ? d.pfW : d.pfRaw;
+  if(series==='dep') return w ? d.depW : d.depRaw;
+  return w ? d.weighted : d.raw;
+}
+// Métricas de una semana (lunes a domingo)
+function weekMetrics(map, monday, axis, today){
+  const days = [0,1,2,3,4,5,6].map(i=>addDays(monday,i));
+  const vals = days.map(d=>dayValue(map, d, axis));
+  const suma = vals.reduce((x,y)=>x+y,0), media = suma/7;
+  const de = Math.sqrt(vals.reduce((t,x)=>t+(x-media)*(x-media),0)/6);
+  const monotonia = de>0 ? media/de : 0;
+  const strain = suma*monotonia;
+  const peaje = days.reduce((t,d)=>t+(map[d]?map[d].peaje:0),0);
+  const cruda = days.reduce((t,d)=>t+(map[d]?map[d].raw:0),0), ponderada = days.reduce((t,d)=>t+(map[d]?map[d].weighted:0),0);
+  const regRaw = days.reduce((t,d)=>t+(map[d]?map[d].rawReg:0),0), regW = days.reduce((t,d)=>t+(map[d]?map[d].wReg:0),0);
+  const pending = days.reduce((t,d)=>t+(map[d]?map[d].pending:0),0);
+  const cur = startOfWeek(today);
+  const estado = monday>cur ? 'Prevista' : monday===cur ? 'En curso' : (pending ? 'Sin cerrar' : 'Cerrada');
+  return { monday, suma, media, de, monotonia, strain, peaje, cruda, ponderada, regRaw, regW, pending, estado };
+}
+// ACWR del día: 7 días frente a 28/4. Solo desde el día 28 del plan.
+function acwrOn(map, date, axis, series, planStart){
+  if(!planStart || date < addDays(planStart,27)) return null;
+  let ag = 0, cr = 0;
+  for(let i=0;i<28;i++){ const v = dayValue(map, addDays(date,-i), axis, series); cr += v; if(i<7) ag += v; }
+  return cr>0 ? ag/(cr/4) : null;
+}
+function athleteLoad(athId, cfg){
+  cfg = cfg || loadCfg();
+  const today = todayISO();
+  const ses = state.assignments.filter(a=>a.athleteId===athId);
+  const map = dayLoads(ses, cfg.coefs);
+  const planStart = ses.length ? ses.map(a=>a.date).sort()[0] : null;
+  const cur = startOfWeek(today);
+  const weeks = [];
+  for(let k=-7;k<=2;k++){ weeks.push(weekMetrics(map, addDays(cur,7*k), cfg.axis, today)); }
+  weeks.forEach((w,i)=>{ const prev = i>0 ? weeks[i-1] : weekMetrics(map, addDays(w.monday,-7), cfg.axis, today);
+    w.delta = prev.suma>0 ? (w.suma-prev.suma)/prev.suma : null;
+    w.avisos = [];
+    if(w.estado==='Cerrada'){
+      if(w.monotonia > UMBRALES.monotonia) w.avisos.push({level:'warn', text:'Monotonía alta'});
+      if(w.delta!=null && Math.abs(w.delta) > UMBRALES.deltaSemanal) w.avisos.push({level:'warn', text:'Salto de carga'});
+    }
+  });
+  const acwr = { total: acwrOn(map, today, cfg.axis, 'total', planStart), pf: acwrOn(map, today, cfg.axis, 'pf', planStart), dep: acwrOn(map, today, cfg.axis, 'dep', planStart) };
+  const acwrReady = !!planStart && today >= addDays(planStart,27);
+  const acwrSeries = { total:[], pf:[], dep:[] };
+  for(let i=55;i>=0;i--){ const d = addDays(today,-i); ['total','pf','dep'].forEach(sr=>{ const v = acwrOn(map, d, cfg.axis, sr, planStart); if(v!=null) acwrSeries[sr].push({date:d, value:v}); }); }
+  const alerts = [];
+  const lastClosed = [...weeks].reverse().find(w=>w.estado==='Cerrada' && w.monday<cur);
+  if(lastClosed) lastClosed.avisos.forEach(a=>alerts.push({...a, text:a.text+' (semana del '+fmtDate(lastClosed.monday)+')'}));
+  if(acwr.total!=null && acwr.total < UMBRALES.acwrMin) alerts.push({level:'warn', text:'ACWR '+acwr.total.toFixed(2)+' · infracarga'});
+  if(acwr.total!=null && acwr.total > UMBRALES.acwrMax) alerts.push({level:'bad', text:'ACWR '+acwr.total.toFixed(2)+' · riesgo alto'});
+  return { cfg, map, weeks, current: weeks.find(w=>w.monday===cur), lastClosed, acwr, acwrReady, acwrSeries, alerts, planStart };
+}
+// Para mostrar una sesión suelta (seguimiento, historial, fichas)
+function sessionMinutes(a){ return tipoDe(a)==='Descanso' ? 0 : (numOrNull(a.durationDone) ?? numOrNull(a.duration)); }
+function sessionLoad(a){ const c = cargaSesion(a, loadCfg().coefs); return c.registered && c.tipo!=='Descanso' && !c.missing ? Math.round(c.raw) : null; }
+function impactChip(a){ const t = tipoDe(a), imp = impactoEfectivo(t, a.impacto); return `<span class="imp-chip" style="--imp:${IMPACTO_COLOR[imp]}">${esc(t==='Preparación Física' ? 'PF · '+imp : imp)}</span>`; }
+const fmtN = (v,d)=>v==null ? '—' : Number(v).toFixed(d||0).replace('.',',');
+
+/* ==================== WELLNESS (provisional hasta la fase B) ==================== */
 function wellnessScore(qa){
   if(qa.status!=='completada' || qa.type!=='wellness') return null;
   const vals = (qa.questions||[]).filter(q=>q.type==='escala').map(q=>{
@@ -1347,61 +1563,61 @@ function wellnessScore(qa){
 }
 function athleteStats(athId){
   const today = todayISO();
-  const ses = state.assignments.filter(a=>a.athleteId===athId);
-  const qs = state.qAssignments.filter(a=>a.athleteId===athId);
-  const loadBetween = (from, to)=>ses.filter(a=>a.date>=from && a.date<=to).reduce((n,a)=>n+(sessionLoad(a)||0),0);
-  // Últimas 8 semanas (lunes a domingo), la actual la última
-  const mon = startOfWeek(today);
-  const weeks = [7,6,5,4,3,2,1,0].map(k=>{ const w0 = addDays(mon,-7*k); return { start:w0, load: loadBetween(w0, addDays(w0,6)) }; });
-  const thisWeek = weeks[7].load, lastWeek = weeks[6].load;
-  // Para comparar sin que la semana en curso salga siempre a la baja: 7 días frente a los 7 anteriores
-  const last7 = loadBetween(addDays(today,-6), today), prev7 = loadBetween(addDays(today,-13), addDays(today,-7));
-  // Relación aguda:crónica (últimos 7 días frente a la media semanal de los últimos 28)
-  const acute = loadBetween(addDays(today,-6), today);
-  const chronic = loadBetween(addDays(today,-27), today)/4;
-  const acwr = chronic>0 && acute>0 ? acute/chronic : null;
-  // Wellness diario de los últimos 28 días (si hay varios el mismo día, la media)
+  const ses = state.assignments.filter(a=>a.athleteId===athId), qs = state.qAssignments.filter(a=>a.athleteId===athId);
   const wByDay = {};
   qs.forEach(q=>{ const w = wellnessScore(q); if(w!=null && q.date>addDays(today,-28) && q.date<=today){ (wByDay[q.date] = wByDay[q.date]||[]).push(w); } });
   const wellness = Object.keys(wByDay).sort().map(d=>({ date:d, value: Math.round(wByDay[d].reduce((x,y)=>x+y,0)/wByDay[d].length) }));
   const w7 = wellness.filter(p=>p.date>addDays(today,-7));
-  const wellness7 = w7.length ? Math.round(w7.reduce((x,p)=>x+p.value,0)/w7.length) : null;
-  // Cumplimiento de los últimos 28 días (lo que ya tocaba hacer)
-  const due = [...ses, ...qs].filter(a=>a.date>addDays(today,-28) && a.date<=today);
-  const doneN = due.filter(a=>a.status==='completada').length;
-  const compliance = due.length ? Math.round(doneN/due.length*100) : null;
-  const missed = [...ses, ...qs].filter(a=>a.date<today && a.date>addDays(today,-14) && a.status!=='completada').length;
-  const alerts = [];
-  if(acwr!=null && acwr>1.5 && acute>0) alerts.push({level:'warn', text:'Subida brusca de carga'});
-  if(wellness7!=null && wellness7<50) alerts.push({level:'bad', text:'Wellness bajo'});
-  else if(wellness7!=null && wellness7<65) alerts.push({level:'warn', text:'Wellness algo bajo'});
-  if(compliance!=null && compliance<60) alerts.push({level:'warn', text:'Cumple poco'});
-  return { weeks, thisWeek, lastWeek, last7, prev7, acwr, wellness, wellness7, compliance, missed, alerts };
+  const due = [...ses, ...qs].filter(a=>a.date>addDays(today,-28) && a.date<=today && tipoDe(a)!=='Descanso');
+  const compliance = due.length ? Math.round(due.filter(a=>a.status==='completada').length/due.length*100) : null;
+  return { wellness, wellness7: w7.length ? Math.round(w7.reduce((x,p)=>x+p.value,0)/w7.length) : null, compliance };
 }
-function pctChange(now, before){ if(!before) return null; return Math.round((now-before)/before*100); }
 
-/* ==================== GRÁFICAS (SVG, una sola serie) ==================== */
-// Barras de carga semanal: la semana actual en rojo, las anteriores en rojo suave
-function weeklyLoadChart(weeks){
-  const W = 320, H = 150, padL = 34, padB = 22, padT = 10, innerW = W-padL-6, innerH = H-padB-padT;
-  const max = Math.max(...weeks.map(w=>w.load), 1);
+/* ==================== GRÁFICAS (SVG) ==================== */
+// Carga semanal: lo registrado en color pleno y lo previsto atenuado encima
+function weeklyLoadChart(weeks, axis){
+  const W = 340, H = 160, padL = 40, padB = 22, padT = 10, innerW = W-padL-6, innerH = H-padB-padT;
+  const tot = w=>axis==='ponderada' ? w.ponderada : w.cruda, reg = w=>axis==='ponderada' ? w.regW : w.regRaw;
+  const max = Math.max(...weeks.map(tot), 1);
   const nice = (()=>{ const p = Math.pow(10, Math.floor(Math.log10(max))); const m = max/p; return (m<=2?2:m<=5?5:10)*p; })();
   const bw = innerW/weeks.length, barW = Math.max(6, bw-6);
   const y = v=>padT + innerH - v/nice*innerH;
-  const grid = [0, nice/2, nice].map(v=>`<line x1="${padL}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" class="ch-grid"/><text x="${padL-6}" y="${y(v)+3.5}" class="ch-axis" text-anchor="end">${v}</text>`).join('');
+  const fmtAx = v=>v>=1000 ? (v/1000).toString().replace('.',',')+'k' : String(v);
+  const grid = [0, nice/2, nice].map(v=>`<line x1="${padL}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" class="ch-grid"/><text x="${padL-6}" y="${y(v)+3.5}" class="ch-axis" text-anchor="end">${fmtAx(v)}</text>`).join('');
+  const roundTop = (x, top, bottom)=>{ const h = bottom-top; if(h<=0) return ''; const r = Math.min(4, h); return `M${x},${bottom} V${top+r} Q${x},${top} ${x+r},${top} H${x+barW-r} Q${x+barW},${top} ${x+barW},${top+r} V${bottom} Z`; };
   const bars = weeks.map((w,i)=>{
-    const x = padL + i*bw + (bw-barW)/2, h = Math.max(0, innerH - (y(w.load)-padT)), cur = i===weeks.length-1;
-    const top = y(w.load), r = Math.min(4, h);
-    const path = h>0 ? `M${x},${padT+innerH} V${top+r} Q${x},${top} ${x+r},${top} H${x+barW-r} Q${x+barW},${top} ${x+barW},${top+r} V${padT+innerH} Z` : '';
-    const label = cur ? 'Esta' : Number(w.start.slice(8))+'/'+Number(w.start.slice(5,7));
-    return `<g class="ch-hit"><title>Semana del ${fmtDate(w.start)}: ${w.load} UA</title>
+    const x = padL + i*bw + (bw-barW)/2, base = padT+innerH;
+    const rv = reg(w), tv = tot(w), yr = y(rv), yt = y(tv);
+    const hasPred = tv-rv > 0.5;
+    const regPath = rv>0 ? (hasPred ? `M${x},${base} V${yr} H${x+barW} V${base} Z` : roundTop(x, yr, base)) : '';
+    const predPath = hasPred ? roundTop(x, yt, rv>0 ? yr-2 : base) : '';
+    const cur = weeks.findIndex(x=>x.estado==='En curso');
+    // Una fecha cada dos barras para que no se monten (la semana en curso siempre)
+    const label = w.estado==='En curso' ? 'Esta' : ((cur-i)%2===0 ? Number(w.monday.slice(8))+'/'+Number(w.monday.slice(5,7)) : '');
+    return `<g class="ch-hit"><title>Semana del ${fmtDate(w.monday)} · ${w.estado}\nCruda ${fmtN(w.cruda)} UA · Ponderada ${fmtN(w.ponderada)} UA${hasPred?'\nIncluye carga prevista (sin registrar)':''}</title>
       <rect x="${padL+i*bw}" y="${padT}" width="${bw}" height="${innerH}" fill="transparent"/>
-      ${path?`<path d="${path}" class="${cur?'ch-bar-cur':'ch-bar'}"/>`:''}
-      <text x="${x+barW/2}" y="${H-6}" class="ch-axis" text-anchor="middle">${label}</text></g>`;
+      ${regPath?`<path d="${regPath}" class="ch-bar-reg"/>`:''}${predPath?`<path d="${predPath}" class="ch-bar-pred"/>`:''}
+      <text x="${x+barW/2}" y="${H-6}" class="ch-axis ${w.estado==='En curso'?'ch-axis-strong':''}" text-anchor="middle">${label}</text></g>`;
   }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Carga semanal de las últimas 8 semanas">${grid}${bars}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Carga semanal">${grid}${bars}</svg>`;
 }
-// Línea de wellness (0-100) de los últimos 28 días
+// ACWR: tres series (total, preparación física, deporte) con la banda de referencia 0,8 – 1,5
+function acwrChart(series){
+  const W = 340, H = 170, padL = 34, padB = 22, padT = 10, innerW = W-padL-10, innerH = H-padB-padT;
+  const today = todayISO(), start = addDays(today,-55);
+  const all = [...series.total, ...series.pf, ...series.dep].map(p=>p.value);
+  const top = Math.max(2, Math.ceil(Math.max(...all, 0)*2)/2);
+  const dayIdx = d=>Math.round((new Date(d+'T00:00:00') - new Date(start+'T00:00:00'))/86400000);
+  const x = d=>padL + dayIdx(d)/55*innerW, y = v=>padT + innerH - v/top*innerH;
+  const band = `<rect x="${padL}" y="${y(UMBRALES.acwrMax)}" width="${innerW}" height="${y(UMBRALES.acwrMin)-y(UMBRALES.acwrMax)}" class="ch-band"/>`;
+  const grid = [0, 1, UMBRALES.acwrMax, top].filter((v,i,arr)=>arr.indexOf(v)===i).map(v=>`<line x1="${padL}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" class="ch-grid"/><text x="${padL-6}" y="${y(v)+3.5}" class="ch-axis" text-anchor="end">${fmtN(v, v%1?1:0)}</text>`).join('');
+  const ticks = [[start,'start'],[addDays(start,28),'middle'],[today,'end']].map(([d,a])=>`<text x="${x(d)}" y="${H-6}" class="ch-axis" text-anchor="${a}">${Number(d.slice(8))}/${Number(d.slice(5,7))}</text>`).join('');
+  const line = (pts, cls)=>pts.length>1 ? `<polyline points="${pts.map(p=>x(p.date)+','+y(p.value)).join(' ')}" class="ch-acwr ${cls}"/>` : '';
+  const hits = series.total.map(p=>`<g class="ch-hit"><title>${fmtDate(p.date)} · ACWR total ${fmtN(p.value,2)}</title><circle cx="${x(p.date)}" cy="${y(p.value)}" r="7" fill="transparent"/></g>`).join('');
+  return `<div class="ch-legend"><span><i class="s1"></i>Total</span><span><i class="s2"></i>Preparación física</span><span><i class="s3"></i>Deporte</span><span><i class="band"></i>Banda 0,8 – 1,5</span></div>
+    <svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="ACWR de las últimas 8 semanas">${band}${grid}${ticks}${line(series.dep,'s3')}${line(series.pf,'s2')}${line(series.total,'s1')}${hits}</svg>`;
+}
+// Línea de wellness (0-100) de los últimos 28 días (provisional hasta la fase B)
 function wellnessChart(points){
   const W = 320, H = 150, padL = 34, padB = 22, padT = 10, innerW = W-padL-10, innerH = H-padB-padT;
   const today = todayISO(), start = addDays(today,-27);
@@ -1414,28 +1630,43 @@ function wellnessChart(points){
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Wellness de los últimos 28 días">${grid}${ticks}${line}${dots}</svg>`;
 }
 function alertChips(alerts){
-  return alerts.length ? alerts.map(a=>`<span class="alert-chip ${a.level}">${a.level==='bad'?'⛔':'⚠️'} ${esc(a.text)}</span>`).join(' ') : '<span class="alert-chip ok">✓ Todo en orden</span>';
+  return alerts.length ? alerts.map(a=>`<span class="alert-chip ${a.level}">${a.level==='bad'?'⛔':'⚠️'} ${esc(a.text)}</span>`).join(' ') : '<span class="alert-chip ok">Sin avisos</span>';
 }
+const LOAD_NOTES = `<details class="load-notes"><summary>Cómo leer estos números</summary>
+  <p><b>No existe coeficiente validado en la literatura.</b> Los TRIMP de Edwards usan 1-5 por zona de FC y están reconocidos como carentes de fundamento fisiológico. El de Stagno (1,25 / 1,71 / 2,54 / 3,61 / 5,16) sí se derivó midiendo lactato, y su forma es exponencial, no lineal. Ponderar es criterio del entrenador, no un hecho.</p>
+  <p><b>Ponderar por color se acerca al doble cómputo.</b> El semáforo se define por bandas de RPE (Verde 0-4, Amarillo 5-6, Rojo 7-10), así que el color es en parte una etiqueta del propio RPE: multiplicar por él se parece a calcular RPE² × minutos. Ponderar por tipo de sesión está mejor justificado, porque "es un partido" sí aporta información nueva (cambios de dirección, contactos, activación emocional).</p>
+  <p><b>Ponderar baja la monotonía.</b> Al separar más los días sube la desviación típica semanal, y la monotonía es media/DE. Una escalera marcada puede apagar avisos legítimos.</p>
+  <p><b>ACWR:</b> el ACWR está muy cuestionado en la literatura reciente. Es una señal más, nunca un semáforo de lesión.</p>
+  <p><b>Peaje:</b> segundo eje, independiente de la carga interna (Vanrenterghem et al., 2017). Nunca multiplica la carga.</p>
+  <p><b>Previsto frente a registrado:</b> si el deportista aún no ha registrado su RPE, se usa el RPE objetivo; esa carga se pinta atenuada. Una semana solo genera avisos si está cerrada: todos sus días registrados y anterior a la semana en curso.</p>
+</details>`;
 // Ficha de progreso de un deportista (para el entrenador), en hoja superpuesta
 function athleteProgress(athId){
-  const st = athleteStats(athId);
+  const L = athleteLoad(athId), st = athleteStats(athId), cur = L.current, lc = L.lastClosed;
   const area = openSheet();
-  const ch = pctChange(st.last7, st.prev7);
+  const acwrTxt = v=>v==null ? '—' : fmtN(v,2);
   area.innerHTML = `<div class="card">
-    <div class="section-head" style="margin-bottom:12px;"><div><h3>${esc(athleteName(athId))}</h3><div class="sub">Progreso y estado</div></div>
+    <div class="section-head" style="margin-bottom:12px;"><div><h3>${esc(athleteName(athId))}</h3><div class="sub">Carga y estado · eje de los cálculos: ${L.cfg.axis}</div></div>
       <button class="btn btn-sm btn-primary" id="goPlan">Planificación</button></div>
     <div class="kpi-row">
-      <div class="kpi"><span>Carga últimos 7 días</span><b>${st.last7} <small>UA</small></b><em>${ch==null?'—':(ch>=0?'+':'')+ch+'% vs. 7 días anteriores'}</em></div>
-      <div class="kpi"><span>Wellness 7 días</span><b>${st.wellness7==null?'—':st.wellness7+' <small>/100</small>'}</b><em>&nbsp;</em></div>
-      <div class="kpi"><span>Cumplimiento 28 días</span><b>${st.compliance==null?'—':st.compliance+'%'}</b><em>${st.missed? st.missed+' sin hacer (14 días)':'&nbsp;'}</em></div>
-      <div class="kpi"><span>Agudo : crónico</span><b>${st.acwr==null?'—':st.acwr.toFixed(2)}</b><em>Zona segura 0,8 – 1,3</em></div>
+      <div class="kpi"><span>Semana en curso</span><b>${fmtN(cur.cruda)} <small>UA cruda</small></b><em>${fmtN(cur.ponderada)} UA ponderada · peaje ${fmtN(cur.peaje,1)}</em></div>
+      <div class="kpi"><span>Última semana cerrada</span><b>${lc ? fmtN(lc.cruda)+' <small>UA cruda</small>' : '—'}</b><em>${lc ? fmtN(lc.ponderada)+' UA ponderada · monotonía '+fmtN(lc.monotonia,2) : 'Ninguna semana cerrada todavía'}</em></div>
+      <div class="kpi"><span>ACWR hoy</span><b>${L.acwrReady ? acwrTxt(L.acwr.total) : '<small>requiere 28 días</small>'}</b><em>${L.acwrReady ? 'PF '+acwrTxt(L.acwr.pf)+' · Deporte '+acwrTxt(L.acwr.dep) : '&nbsp;'}</em></div>
+      <div class="kpi"><span>Cumplimiento 28 días</span><b>${st.compliance==null?'—':st.compliance+'%'}</b><em>&nbsp;</em></div>
     </div>
-    <p style="margin:10px 0 14px;">${alertChips(st.alerts)}</p>
+    <p style="margin:10px 0 14px;">${alertChips(L.alerts)}</p>
     <div class="chart-grid">
-      <div><h4 class="chart-title">Carga semanal (RPE × minutos)</h4>${weeklyLoadChart(st.weeks)}</div>
-      <div><h4 class="chart-title">Wellness (0 – 100)</h4>${st.wellness.length ? wellnessChart(st.wellness) : '<p class="meta">Sin respuestas de wellness en los últimos 28 días.</p>'}</div>
+      <div><h4 class="chart-title">Carga semanal (${L.cfg.axis}) · atenuado = previsto</h4>${weeklyLoadChart(L.weeks, L.cfg.axis)}</div>
+      <div><h4 class="chart-title">ACWR (${L.cfg.axis})</h4>${L.acwrReady && L.acwrSeries.total.length ? acwrChart(L.acwrSeries) : '<p class="meta">El ACWR requiere 28 días de plan.</p>'}</div>
     </div>
-    <p class="meta" style="margin-top:10px;font-size:11.5px;">La carga solo cuenta las sesiones completadas con RPE y minutos. Toca una barra o un punto para ver su valor.</p>
+    <h4 class="chart-title" style="margin-top:16px;">Semanas</h4>
+    <div class="table-scroll"><table class="week-table"><thead><tr><th>Semana</th><th>Estado</th><th class="num">UA cruda</th><th class="num">UA ponderada</th><th class="num">Media</th><th class="num">DE</th><th class="num">Monotonía</th><th class="num">Strain</th><th class="num">Peaje</th><th class="num">Δ</th><th>Avisos</th></tr></thead>
+      <tbody>${[...L.weeks].reverse().map(w=>`<tr class="${w.estado==='Prevista'?'is-pred':''}"><td>${fmtDate(w.monday)}</td><td><span class="state-chip st-${w.estado.replace(' ','-').toLowerCase()}">${w.estado}</span></td>
+        <td class="num">${fmtN(w.cruda)}</td><td class="num">${fmtN(w.ponderada)}</td><td class="num">${fmtN(w.media)}</td><td class="num">${fmtN(w.de)}</td>
+        <td class="num">${fmtN(w.monotonia,2)}</td><td class="num">${fmtN(w.strain)}</td><td class="num">${fmtN(w.peaje,1)}</td><td class="num">${w.delta==null?'—':(w.delta>=0?'+':'')+fmtN(w.delta*100)+'%'}</td>
+        <td>${w.avisos.length ? alertChips(w.avisos) : ''}</td></tr>`).join('')}</tbody></table></div>
+    <p class="meta" style="font-size:11.5px;margin:6px 0 10px;">Media, DE, monotonía, strain y Δ se calculan sobre la carga ${L.cfg.axis} (se cambia en Opciones).</p>
+    ${LOAD_NOTES}
   </div>`;
   area.querySelector('#goPlan').addEventListener('click', ()=>{ closeSheet(); calendarAthleteFilter = athId; view.section='calendar'; weekOffset=0; monthOffset=0; render(); });
 }
@@ -2076,7 +2307,12 @@ function sessionForm(id, onSaved, opts){
     <div class="field"><label>Nombre de la sesión</label><input type="text" id="f_name" value="${esc(s.name)}"></div>
     <div class="row">
       <div class="field"><label>Enfoque (opcional)</label><input type="text" id="f_focus" value="${esc(s.focus)}" placeholder="p. ej. Fuerza tren superior"></div>
-      <div class="field" style="max-width:170px;"><label>Duración prevista (min)</label><input type="number" min="1" max="600" id="f_duration" value="${esc(s.duration??'')}" placeholder="p. ej. 60"></div>
+    </div>
+    <div class="load-fields">
+      <div class="field"><label>Tipo de sesión</label><select id="f_tipo">${TIPOS.map(t=>`<option ${tipoDe(s)===t?'selected':''}>${t}</option>`).join('')}</select></div>
+      <div class="field"><label>Impacto</label><select id="f_impacto"></select></div>
+      <div class="field"><label>RPE objetivo (0-10)</label><input type="number" min="0" max="10" step="1" id="f_rpeTarget" value="${esc(s.rpeTarget??'')}"></div>
+      <div class="field"><label>Minutos (0-300)</label><input type="number" min="0" max="300" id="f_duration" value="${esc(s.duration??'')}" placeholder="p. ej. 60"></div>
     </div>
     ${opts.hideFolder ? '' : folderSelectHtml('sessions', (id || opts.data) ? folderOf('sessions', s) : undefined)}
     <label>Bloques de la sesión</label>
@@ -2090,6 +2326,7 @@ function sessionForm(id, onSaved, opts){
     </div>
   `;
   openModal(opts.title || (id?'Editar sesión':'Nueva sesión'), bodyHtml, (body)=>{
+    wireLoadFields(body, s);
     function renderBlocksUI(){
       const c = body.querySelector('#blocksContainer');
       c.innerHTML = s.blocks.map(blk=>`
@@ -2338,7 +2575,8 @@ function sessionForm(id, onSaved, opts){
       if(!name){ toast('Ponle un nombre a la sesión.'); return; }
       if(opts.mustDifferFrom && name.toLowerCase()===opts.mustDifferFrom.toLowerCase()){ toast('Ponle un nombre distinto al de la sesión original.'); return; }
       s.name=name; s.focus=body.querySelector('#f_focus').value.trim(); s.notes=body.querySelector('#f_notes').value.trim();
-      s.duration = Number(body.querySelector('#f_duration').value) || null;
+      const lf = readLoadFields(body); if(lf.error){ toast(lf.error); return; }
+      Object.assign(s, lf.values);
       s.blocks.forEach(normalizeSupersets);
       const fld = readFolderSelect(body); if(fld!==undefined) s.folderId = fld;
       if(opts.onSave){
@@ -2508,7 +2746,7 @@ function assignmentCard(kind, id, fromDate){
       </div>
       <div class="field"><label>Fecha programada</label><input type="date" id="f_asg_date" value="${a.date}"></div>
       ${isS && (a.focus || a.duration) ? `<p class="meta" style="margin:0 0 8px 0;">${[a.focus?'Enfoque: '+esc(a.focus):'', a.duration?'Duración prevista: '+esc(a.duration)+' min':''].filter(Boolean).join(' · ')}</p>` : ''}
-      ${isS && sessionLoad(a)!=null ? `<p class="meta" style="margin:0 0 8px 0;">Carga: <b>${sessionLoad(a)}</b> UA (RPE ${esc(a.rpe)} × ${sessionMinutes(a)} min)</p>` : ''}
+      ${isS ? (()=>{ const c = cargaSesion(a, loadCfg().coefs); return `<p class="meta" style="margin:0 0 8px 0;">${impactChip(a)} ${c.tipo==='Descanso' ? 'Carga 0' : c.missing ? 'Sin carga calculable (falta RPE objetivo o minutos)' : `${c.registered?'Carga':'Carga prevista'}: <b>${fmtN(c.raw)}</b> UA cruda · <b>${fmtN(c.weighted)}</b> UA ponderada (×${fmtN(c.coef,2)}) · peaje ${fmtN(c.peaje,1)} · RPE ${c.registered?'':'objetivo '}${fmtN(c.rpe)} × ${fmtN(c.mins)} min`}</p>`; })() : ''}
       ${isS && done && (a.rpe!=null || a.athleteNotes) ? `<p class="meta" style="margin:0 0 8px 0;">${a.rpe!=null?'RPE '+esc(a.rpe):''}${a.rpe!=null && a.athleteNotes?' · ':''}${a.athleteNotes?'«'+esc(a.athleteNotes)+'»':''}</p>` : ''}
       <div class="asg-actions">
         ${isS ? `<button type="button" class="asg-act" id="actEdit"><span>✎</span>Editar</button>` : ''}
@@ -2652,7 +2890,7 @@ function renderCalendar(main){
           <div class="day-head ${d===today?'today':''}">${fmtDate(d)}</div>
           <button class="day-add" data-addday="${d}" title="Añadir" aria-label="Añadir el ${fmtDate(d)}">+</button>
         </div>
-        ${items.map(it=>`<div class="day-item ${it._kind==='cuestionario'?'is-q':''}" data-kind="${it._kind}" data-id="${it.id}">
+        ${items.map(it=>`<div class="day-item ${it._kind==='cuestionario'?'is-q':''}" ${it._kind==='sesión'?`style="--imp:${IMPACTO_COLOR[impactoEfectivo(tipoDe(it), it.impacto)]}"`:''} data-kind="${it._kind}" data-id="${it.id}">
           <span class="t">${esc(it.templateName)}</span>
           ${esc(athleteName(it.athleteId))} · ${it.status==='completada'?'✓':'pendiente'}
         </div>`).join('') || '<div class="meta" style="font-size:11px;">—</div>'}
@@ -2668,7 +2906,7 @@ function renderCalendar(main){
         const out = d.slice(0,7)!==monthKey;
         return `<div class="month-cell ${out?'out':''} ${d===today?'is-today':''}" data-day="${d}">
           <div class="month-num">${Number(d.slice(8))}</div>
-          ${items.slice(0,MAX).map(it=>`<div class="month-chip ${it._kind==='cuestionario'?'is-q':''} ${it.status==='completada'?'done':''}" data-kind="${it._kind}" data-id="${it.id}" title="${esc(it.templateName)} · ${esc(athleteName(it.athleteId))}">${esc(it.templateName)}</div>`).join('')}
+          ${items.slice(0,MAX).map(it=>`<div class="month-chip ${it._kind==='cuestionario'?'is-q':''} ${it.status==='completada'?'done':''}" ${it._kind==='sesión'?`style="--imp:${IMPACTO_COLOR[impactoEfectivo(tipoDe(it), it.impacto)]}"`:''} data-kind="${it._kind}" data-id="${it.id}" title="${esc(it.templateName)} · ${esc(athleteName(it.athleteId))}">${esc(it.templateName)}</div>`).join('')}
           ${items.length>MAX?`<div class="month-more">+${items.length-MAX} más</div>`:''}
         </div>`;
       }).join('');
@@ -2704,7 +2942,7 @@ function editAssignedSession(id){
       Aplicar también estos cambios a la sesión «${esc(tpl.name)}» de la pestaña Sesiones</label>
       <p class="meta" style="font-size:11.5px;margin:4px 0 0 0;">Lo ya asignado en otros días no cambia.</p>` : '';
   sessionForm(null, null, {
-    data: { id:a.id, name:a.templateName, focus:a.focus||'', duration:a.duration??null, notes: a.notes ?? (tpl ? tpl.notes||'' : ''), blocks:a.blocks },
+    data: { id:a.id, name:a.templateName, focus:a.focus||'', duration:a.duration??null, tipo:tipoDe(a), impacto:a.impacto, rpeTarget:a.rpeTarget??null, notes: a.notes ?? (tpl ? tpl.notes||'' : ''), blocks:a.blocks },
     title: `Editar sesión · ${fmtDate(a.date)} · ${athleteName(a.athleteId)}`,
     saveLabel: 'Guardar cambios', hideFolder: true, extraHtml,
     onSave: async (edited, body)=>{
@@ -2714,6 +2952,7 @@ function editAssignedSession(id){
       const doneById = {};
       prev.blocks.forEach(b=>(b.exercises||[]).forEach(x=>{ doneById[x.id] = !!x.done; }));
       a.templateName = edited.name; a.focus = edited.focus; a.notes = edited.notes; a.duration = edited.duration;
+      a.tipo = edited.tipo; a.impacto = edited.impacto; a.rpeTarget = edited.rpeTarget;
       a.blocks = edited.blocks.map(b=>({ ...b, exercises:(b.exercises||[]).map(x=>({ ...x, done: doneById[x.id]||false })) }));
       const ok = await updateItem(a);
       if(!ok){
@@ -2723,6 +2962,7 @@ function editAssignedSession(id){
       }
       if(applyTpl){
         tpl.name = edited.name; tpl.focus = edited.focus; tpl.notes = edited.notes; tpl.duration = edited.duration;
+        tpl.tipo = edited.tipo; tpl.impacto = edited.impacto; tpl.rpeTarget = edited.rpeTarget;
         tpl.blocks = edited.blocks.map(b=>({ ...b, exercises:(b.exercises||[]).map(x=>{ const c = {...x}; delete c.done; return c; }) }));
         persist('sessionTemplates');
       }
@@ -2901,7 +3141,7 @@ function assignForm(prefill){
         if(sessId){
           const tpl = state.sessionTemplates.find(s=>s.id===sessId);
           newSessions.push({
-            id:uid('asg'), athleteId, date, templateId:tpl.id, templateName:tpl.name, focus:tpl.focus, duration:tpl.duration||null,
+            id:uid('asg'), athleteId, date, templateId:tpl.id, templateName:tpl.name, focus:tpl.focus, duration:tpl.duration??null, tipo:tipoDe(tpl), impacto:impactoEfectivo(tipoDe(tpl), tpl.impacto), rpeTarget:tpl.rpeTarget??null,
             blocks: tpl.blocks.map(blk=>({
               id: blk.id, name: blk.name,
               supersets: JSON.parse(JSON.stringify(blk.supersets||[])),
@@ -2962,11 +3202,12 @@ function renderTracking(main){
   if(trackingTab==='sessions'){
     const rows = [...state.assignments].sort((a,b)=>b.date.localeCompare(a.date));
     if(!rows.length){ body.innerHTML = emptyBlock('Sin sesiones asignadas todavía.'); return; }
-    body.innerHTML = `<div class="table-scroll"><table><thead><tr><th>Fecha</th><th>Deportista</th><th>Sesión</th><th>Estado</th><th>RPE</th><th>Min</th><th>Carga</th><th>Notas</th></tr></thead><tbody>
+    body.innerHTML = `<div class="table-scroll"><table><thead><tr><th>Fecha</th><th>Deportista</th><th>Sesión</th><th>Impacto</th><th>Estado</th><th>RPE</th><th>Min</th><th>UA cruda</th><th>UA ponderada</th><th>Notas</th></tr></thead><tbody>
       ${rows.map(a=>`<tr>
         <td>${fmtDate(a.date)}</td><td>${esc(athleteName(a.athleteId))}</td><td>${esc(a.templateName)}</td>
+        <td>${impactChip(a)}</td>
         <td>${a.status==='completada'?'<span class="badge badge-done">completada</span>':'<span class="badge badge-pending">pendiente</span>'}</td>
-        <td class="num">${a.rpe ?? '—'}</td><td class="num">${sessionMinutes(a) ?? '—'}</td><td class="num">${sessionLoad(a) ?? '—'}</td><td>${esc(a.athleteNotes||'—')}</td>
+        <td class="num">${a.rpe ?? '—'}</td><td class="num">${sessionMinutes(a) ?? '—'}</td>${(()=>{ const c = cargaSesion(a, loadCfg().coefs); return c.registered && !c.missing ? `<td class="num">${fmtN(c.raw)}</td><td class="num">${fmtN(c.weighted)}</td>` : '<td class="num">—</td><td class="num">—</td>'; })()}<td>${esc(a.athleteNotes||'—')}</td>
       </tr>`).join('')}
     </tbody></table></div>`;
   } else {
@@ -3013,7 +3254,7 @@ function renderAthleteToday(main){
   const exCount = a=>migrateBlocks(a.blocks).reduce((n,b)=>n+(b.exercises||[]).length,0);
   const card = a=>{
     const done = a.status==='completada', isS = a._kind==='sesión';
-    const meta = isS ? [`${exCount(a)} ejercicio${exCount(a)===1?'':'s'}`, a.duration ? a.duration+' min' : '', a.focus||''].filter(Boolean).join(' · ')
+    const meta = isS ? (tipoDe(a)==='Descanso' ? 'Día de descanso' : [`${exCount(a)} ejercicio${exCount(a)===1?'':'s'}`, a.duration ? a.duration+' min' : '', a.focus||''].filter(Boolean).join(' · '))
                      : `${(a.questions||[]).length} pregunta${(a.questions||[]).length===1?'':'s'} · 1 minuto`;
     return `<div class="today-card ${done?'is-done':''}">
       <div class="today-card-top"><span class="badge ${isS?'badge-pending':'badge-type'}">${isS?'Sesión':'Cuestionario'}</span>${done?'<span class="badge badge-done">✓ Hecho</span>':''}</div>
@@ -3193,12 +3434,12 @@ function viewSessionAssignment(id, readOnlyCoachView, opts){
       ${a.notes ? `<p class="sv-notes" style="margin:0 0 10px 0;">${esc(a.notes)}</p>` : ''}
       ${blocksHtml}
       ${!readonly ? `
-        <div class="row" style="margin-top:16px;">
-          <div class="field"><label>Esfuerzo de la sesión · RPE (1 muy suave – 10 máximo)</label>
-            <input type="number" min="1" max="10" inputmode="numeric" id="f_rpe" value="${a.rpe??''}"></div>
+        ${tipoDe(a)==='Descanso' ? `<p class="meta" style="margin-top:16px;">Día de descanso: no hace falta registrar RPE ni minutos.</p>` : `<div class="row" style="margin-top:16px;">
+          <div class="field"><label>Esfuerzo de la sesión · RPE (0 nada – 10 máximo)</label>
+            <input type="number" min="0" max="10" step="1" inputmode="numeric" id="f_rpe" value="${a.rpe??''}"></div>
           <div class="field"><label>Minutos que has entrenado</label>
-            <input type="number" min="1" max="600" inputmode="numeric" id="f_dur" value="${a.durationDone ?? a.duration ?? ''}"></div>
-        </div>
+            <input type="number" min="0" max="300" inputmode="numeric" id="f_dur" value="${a.durationDone ?? a.duration ?? ''}"></div>
+        </div>`}
         <div class="field"><label>Comentarios / sensaciones</label><textarea id="f_notes">${esc(a.athleteNotes)}</textarea></div>
         <button class="btn btn-primary" id="completeBtn">${a.status==='completada'?'Actualizar':'Marcar como completada'}</button>
       ` : (a.athleteNotes ? `<div class="field" style="margin-top:14px;"><label>Comentario del deportista</label><p>${esc(a.athleteNotes)}</p></div>` : '')}
@@ -3226,8 +3467,13 @@ function viewSessionAssignment(id, readOnlyCoachView, opts){
     completeBtn.addEventListener('click', async ()=>{
       // Guardamos los valores anteriores por si el guardado falla y hay que deshacer
       const prev = { rpe:a.rpe, athleteNotes:a.athleteNotes, status:a.status, completedAt:a.completedAt, durationDone:a.durationDone };
-      a.rpe = area.querySelector('#f_rpe').value ? Number(area.querySelector('#f_rpe').value) : null;
-      a.durationDone = Number(area.querySelector('#f_dur').value) || null;
+      const rIn = area.querySelector('#f_rpe'), dIn = area.querySelector('#f_dur');
+      if(rIn){
+        const rv = rIn.value==='' ? null : Number(rIn.value), dv = dIn.value==='' ? null : Number(dIn.value);
+        if(rv!=null && (!Number.isInteger(rv) || rv<0 || rv>10)){ toast('El RPE va de 0 a 10.'); return; }
+        if(dv!=null && (dv<0 || dv>300)){ toast('Los minutos van de 0 a 300.'); return; }
+        a.rpe = rv; a.durationDone = dv;
+      }
       a.athleteNotes = area.querySelector('#f_notes').value.trim();
       a.status = 'completada'; a.completedAt = new Date().toISOString();
       const label = completeBtn.textContent;
@@ -3330,7 +3576,7 @@ function renderAthleteHistory(main){
   const quests = state.qAssignments.filter(a=>a.athleteId===view.athleteId && a.status==='completada').sort((a,b)=>b.date.localeCompare(a.date));
   main.innerHTML = `
     <div class="section-head"><div><h2>Historial</h2><div class="sub">${esc(athleteName(view.athleteId))}</div></div></div>
-    ${(()=>{ const st = athleteStats(view.athleteId);
+    ${(()=>{ const st = athleteStats(view.athleteId), L = athleteLoad(view.athleteId, { coefs:{...COEF_DEFECTO}, axis:'cruda' });
       return `<h3 style="font-size:14px;margin:8px 0 10px;">Tu evolución</h3>
       <div class="kpi-row" style="margin-bottom:12px;">
         <div class="kpi"><span>Sesiones hechas (28 días)</span><b>${state.assignments.filter(a=>a.athleteId===view.athleteId && a.status==='completada' && a.date>addDays(todayISO(),-28)).length}</b></div>
@@ -3338,7 +3584,7 @@ function renderAthleteHistory(main){
         <div class="kpi"><span>Wellness (7 días)</span><b>${st.wellness7==null?'—':st.wellness7+' <small>/100</small>'}</b></div>
       </div>
       <div class="chart-grid" style="margin-bottom:8px;">
-        <div class="card"><h4 class="chart-title">Tu carga semanal</h4>${weeklyLoadChart(st.weeks)}</div>
+        <div class="card"><h4 class="chart-title">Tu carga semanal · atenuado = previsto</h4>${weeklyLoadChart(L.weeks, 'cruda')}</div>
         <div class="card"><h4 class="chart-title">Tu wellness</h4>${st.wellness.length ? wellnessChart(st.wellness) : '<p class="meta">Responde el wellness para ver tu evolución.</p>'}</div>
       </div>
       <p class="meta" style="font-size:11.5px;margin-bottom:18px;">La carga es el esfuerzo (RPE) por los minutos de cada sesión. Para que cuente, pon los dos al completarla.</p>`; })()}
