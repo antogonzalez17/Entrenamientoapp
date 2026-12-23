@@ -3,6 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Para poder instalarla en el móvil como una app (icono AG y pantalla completa) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#07070A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="AG Performance">
 <title>Athlete Performance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -230,6 +239,42 @@
   .day-item-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
   .item-actions{display:flex;gap:6px;flex-wrap:wrap;}
   .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  /* Pantalla «Hoy» del deportista */
+  .today-head{margin-bottom:16px;}
+  .today-head h2{font-size:28px;font-weight:800;margin:2px 0 4px;}
+  .today-list{display:grid;gap:12px;max-width:620px;}
+  .today-card{border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow-card);}
+  .today-card.is-done{opacity:.8;}
+  .today-card-top{display:flex;gap:8px;margin-bottom:8px;}
+  .today-card h3{font-size:19px;font-weight:800;margin:0 0 4px;}
+  .today-card .meta{margin-bottom:12px;}
+  .today-go{width:100%;justify-content:center;padding:12px 16px;font-size:15px;}
+  .today-rest h3{font-size:17px;}
+  .week-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:620px;margin-bottom:16px;cursor:pointer;}
+  .ws-day{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0;border-radius:12px;border:1px solid var(--line);background:var(--glass);font-size:10.5px;color:var(--chalk-dim);}
+  .ws-day b{font-size:15px;color:var(--chalk);font-variant-numeric:tabular-nums;}
+  .ws-day i{width:5px;height:5px;border-radius:50%;background:transparent;display:block;}
+  .ws-day i.on{background:var(--yellow);}
+  .ws-day.is-today{background:var(--yellow);border-color:var(--yellow);color:#FFFFFF;box-shadow:var(--glow-red);}
+  .ws-day.is-today b{color:#FFFFFF;} .ws-day.is-today i.on{background:#FFFFFF;}
+  @media(max-width:760px){ .athlete-week{grid-template-columns:1fr;} .athlete-week .day-col{min-height:0;} }
+  /* Instalar como app */
+  .install-banner{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;max-width:620px;border:1px dashed var(--line-strong);border-radius:14px;padding:12px 14px;margin-bottom:16px;}
+  .install-banner strong{display:block;margin-bottom:4px;}
+  .install-steps{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--chalk-dim);}
+  .install-steps li{margin-bottom:3px;}
+  .settings-card{max-width:760px;}
+  .settings-sep{border:none;border-top:1px solid var(--line);margin:14px 0;}
+  /* Privacidad */
+  .consent-row{align-items:flex-start;font-size:12.5px;color:var(--chalk-dim);margin:4px 0 14px;}
+  .consent-row input{margin-top:2px;flex:none;width:18px;height:18px;accent-color:var(--yellow);}
+  .privacy-text p{margin-bottom:10px;font-size:13.5px;line-height:1.55;}
+  /* Cuestionarios fáciles de responder en el móvil */
+  .q-field{margin-bottom:20px;}
+  .q-label{font-size:14.5px;color:var(--chalk);font-weight:600;margin-bottom:10px;}
+  .scale-opts.scale-big{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:8px;}
+  .scale-big .scale-opt{min-height:52px;font-size:18px;font-weight:700;}
+  .scale-legend{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--chalk-dim);margin-top:6px;}
   /* Importar de YouTube */
   .yt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:46vh;overflow-y:auto;padding:2px;margin-bottom:12px;}
   .yt-item{position:relative;display:flex;flex-direction:column;gap:4px;margin:0;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg-panel-2);cursor:pointer;color:var(--chalk);}
@@ -504,7 +549,14 @@
 /* ==================== SUPABASE (BASE DE DATOS PROPIA) ==================== */
 const SUPABASE_URL = 'https://evmxurlyefwmihfyxgrj.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_6gH5qHTYFqiWSrwDFm5Hyg_kDxVOkjA';
+// Si se abre la app desde el enlace de «recuperar contraseña» del correo,
+// hay que pedir la contraseña nueva antes de nada (se mira antes de crear el cliente,
+// porque el cliente limpia la dirección al leerla).
+let recoveryMode = /type=recovery/.test(location.hash);
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+sb.auth.onAuthStateChange((event)=>{
+  if(event==='PASSWORD_RECOVERY' && !recoveryMode){ recoveryMode = true; authMode = 'recovery'; renderAuthScreen(); }
+});
 const APP_SHELL = document.getElementById('app').innerHTML;
 const APP_URL = location.origin + location.pathname;
 
@@ -589,6 +641,7 @@ let state = {
   exerciseFolders: [],
   sessionFolders: [],
   youtube: {},
+  athleteNotes: {},
   assignments: [],
   qAssignments: []
 };
@@ -666,8 +719,25 @@ function blockSegments(blk){
   return segs;
 }
 
+// Las notas del entrenador sobre cada deportista antes estaban en su ficha (que el
+// deportista puede leer). Ahora van en app_data «athlete-notes», que solo ve el entrenador.
+// Esto las pasa una sola vez y vacía la ficha.
+async function movePrivateNotes(){
+  const pending = state.athletes.filter(a=>a.notes && a.notes.trim());
+  if(!pending.length) return;
+  pending.forEach(a=>{
+    const prev = state.athleteNotes[a.id];
+    state.athleteNotes[a.id] = prev && prev!==a.notes ? prev+'\n'+a.notes : a.notes;
+  });
+  const ok = await persist('athleteNotes', true);
+  if(!ok) return; // se reintentará la próxima vez que entres
+  for(const a of pending){
+    const { error } = await sb.from('profiles').update({ notes:'' }).eq('id', a.id);
+    if(!error) a.notes = '';
+  }
+}
 async function loadAll(){
-  const [exercises, sessionTemplates, qTemplates, items, athletes, exerciseFolders, sessionFolders, youtube] = await Promise.all([
+  const [exercises, sessionTemplates, qTemplates, items, athletes, exerciseFolders, sessionFolders, youtube, athleteNotes] = await Promise.all([
     loadKey('exercises', []),
     loadKey('session-templates', []),
     loadKey('questionnaire-templates', defaultQuestionnaires()),
@@ -675,24 +745,26 @@ async function loadAll(){
     loadAthletes(),
     view.role==='coach' ? loadKey('exercise-folders', []) : [],
     view.role==='coach' ? loadKey('session-folders', []) : [],
-    view.role==='coach' ? loadKey('youtube-settings', {}) : {}
+    view.role==='coach' ? loadKey('youtube-settings', {}) : {},
+    view.role==='coach' ? loadKey('athlete-notes', {}) : {}
   ]);
   const assignments = items.session, qAssignments = items.questionnaire;
   const migratedExercises = exercises.map(e=>({...e, categories: Array.isArray(e.categories) ? e.categories : (e.category ? [e.category] : [])}));
   const migratedSessionTemplates = sessionTemplates.map(s=>({...s, blocks: migrateBlocks(s.blocks)}));
   const migratedAssignments = assignments.map(a=>({...a, blocks: migrateBlocks(a.blocks)}));
-  state = {athletes, exercises:migratedExercises, sessionTemplates:migratedSessionTemplates, qTemplates, exerciseFolders, sessionFolders, youtube: youtube||{}, assignments:migratedAssignments, qAssignments};
+  state = {athletes, exercises:migratedExercises, sessionTemplates:migratedSessionTemplates, qTemplates, exerciseFolders, sessionFolders, youtube: youtube||{}, athleteNotes: athleteNotes||{}, assignments:migratedAssignments, qAssignments};
+  if(view.role==='coach') movePrivateNotes();
   loaded = true;
 }
 
 function defaultQuestionnaires(){
   return [
     {id: uid('q'), name:'Wellness diario', type:'wellness', questions:[
-      {id:uid('qq'), text:'¿Cómo dormiste?', type:'escala', min:1, max:5},
-      {id:uid('qq'), text:'Nivel de fatiga muscular', type:'escala', min:1, max:5},
-      {id:uid('qq'), text:'Nivel de estrés', type:'escala', min:1, max:5},
-      {id:uid('qq'), text:'Estado de ánimo', type:'escala', min:1, max:5},
-      {id:uid('qq'), text:'Energía disponible para entrenar', type:'escala', min:1, max:5}
+      {id:uid('qq'), text:'¿Cómo dormiste?', type:'escala', min:1, max:5, minLabel:'Muy mal', maxLabel:'Muy bien'},
+      {id:uid('qq'), text:'Nivel de fatiga muscular', type:'escala', min:1, max:5, minLabel:'Muy cargado', maxLabel:'Fresco'},
+      {id:uid('qq'), text:'Nivel de estrés', type:'escala', min:1, max:5, minLabel:'Muy estresado', maxLabel:'Relajado'},
+      {id:uid('qq'), text:'Estado de ánimo', type:'escala', min:1, max:5, minLabel:'Muy bajo', maxLabel:'Genial'},
+      {id:uid('qq'), text:'Energía disponible para entrenar', type:'escala', min:1, max:5, minLabel:'Ninguna', maxLabel:'A tope'}
     ]},
     {id: uid('q'), name:'RPE de sesión', type:'rpe', questions:[
       {id:uid('qq'), text:'Esfuerzo percibido (RPE)', type:'escala', min:1, max:10},
@@ -706,7 +778,7 @@ async function persist(key, silent){
     exercises:'exercises', sessionTemplates:'session-templates',
     qTemplates:'questionnaire-templates',
     exerciseFolders:'exercise-folders', sessionFolders:'session-folders',
-    youtube:'youtube-settings'
+    youtube:'youtube-settings', athleteNotes:'athlete-notes'
   };
   return await saveKey(map[key], state[key], silent);
 }
@@ -742,9 +814,11 @@ function renderAuthBody(){
       <div class="field"><label>Tu nombre</label><input type="text" id="a_name"></div>
       <div class="field"><label>Email</label><input type="email" id="a_email"></div>
       <div class="field"><label>Contraseña</label><input type="password" id="a_pass" placeholder="Mínimo 6 caracteres"></div>
+      <label class="check-row consent-row"><input type="checkbox" id="a_consent"> <span>He leído y acepto la <a href="#" class="privacy-link" style="color:var(--yellow);">política de privacidad</a>, incluido el uso de mis datos de entrenamiento y bienestar (wellness).</span></label>
       <button class="btn btn-primary" id="signupBtn" style="width:100%;margin-bottom:10px;">Crear cuenta</button>
       <p class="meta" style="text-align:center;">¿Ya tienes cuenta? <a href="#" id="toLogin" style="color:var(--yellow);">Iniciar sesión</a></p>
     `;
+    el.querySelector('.privacy-link').addEventListener('click', (e)=>{ e.preventDefault(); showPrivacy(); });
     document.getElementById('signupBtn').addEventListener('click', ()=>doSignup('coach', null));
     document.getElementById('toLogin').addEventListener('click', (e)=>{ e.preventDefault(); authMode='login'; renderAuthBody(); });
   } else if(authMode==='signup-athlete'){
@@ -754,20 +828,42 @@ function renderAuthBody(){
       <div class="field"><label>Tu nombre</label><input type="text" id="a_name"></div>
       <div class="field"><label>Email</label><input type="email" id="a_email"></div>
       <div class="field"><label>Contraseña</label><input type="password" id="a_pass" placeholder="Mínimo 6 caracteres"></div>
+      <label class="check-row consent-row"><input type="checkbox" id="a_consent"> <span>He leído y acepto la <a href="#" class="privacy-link" style="color:var(--yellow);">política de privacidad</a>, incluido el uso de mis datos de entrenamiento y bienestar (wellness).</span></label>
       <button class="btn btn-primary" id="signupBtn" style="width:100%;margin-bottom:10px;">Crear cuenta</button>
       <p class="meta" style="text-align:center;">¿Ya tienes cuenta? <a href="#" id="toLogin" style="color:var(--yellow);">Iniciar sesión</a></p>
     `;
+    el.querySelector('.privacy-link').addEventListener('click', (e)=>{ e.preventDefault(); showPrivacy(); });
     document.getElementById('signupBtn').addEventListener('click', ()=>doSignup('athlete', inviteCoachId));
     document.getElementById('toLogin').addEventListener('click', (e)=>{ e.preventDefault(); authMode='login'; renderAuthBody(); });
+  } else if(authMode==='forgot'){
+    el.innerHTML = `
+      <h3 style="font-size:15px;margin-bottom:8px;">Recuperar contraseña</h3>
+      <p class="meta" style="margin-bottom:14px;">Escribe el email con el que te registraste y te mandaremos un enlace para crear una contraseña nueva.</p>
+      <div class="field"><label>Email</label><input type="email" id="a_email"></div>
+      <button class="btn btn-primary" id="forgotBtn" style="width:100%;margin-bottom:10px;">Enviarme el enlace</button>
+      <p class="meta" style="text-align:center;"><a href="#" id="toLogin" style="color:var(--yellow);">Volver a iniciar sesión</a></p>
+    `;
+    document.getElementById('forgotBtn').addEventListener('click', doForgot);
+    document.getElementById('toLogin').addEventListener('click', (e)=>{ e.preventDefault(); authMode='login'; renderAuthBody(); });
+  } else if(authMode==='recovery'){
+    el.innerHTML = `
+      <h3 style="font-size:15px;margin-bottom:8px;">Crea tu contraseña nueva</h3>
+      <div class="field"><label>Contraseña nueva</label><input type="password" id="a_pass" placeholder="Mínimo 6 caracteres"></div>
+      <div class="field"><label>Repite la contraseña</label><input type="password" id="a_pass2"></div>
+      <button class="btn btn-primary" id="recoverBtn" style="width:100%;">Guardar y entrar</button>
+    `;
+    document.getElementById('recoverBtn').addEventListener('click', doRecover);
   } else {
     el.innerHTML = `
       <h3 style="font-size:15px;margin-bottom:14px;">Iniciar sesión</h3>
       <div class="field"><label>Email</label><input type="email" id="a_email"></div>
       <div class="field"><label>Contraseña</label><input type="password" id="a_pass"></div>
       <button class="btn btn-primary" id="loginBtn" style="width:100%;margin-bottom:10px;">Entrar</button>
+      <p class="meta" style="text-align:center;margin-bottom:8px;"><a href="#" id="toForgot" style="color:var(--yellow);">¿Olvidaste tu contraseña?</a></p>
       <p class="meta" style="text-align:center;">¿Primera vez como entrenador? <a href="#" id="toSignupCoach" style="color:var(--yellow);">Crear cuenta</a></p>
     `;
     document.getElementById('loginBtn').addEventListener('click', doLogin);
+    document.getElementById('toForgot').addEventListener('click', (e)=>{ e.preventDefault(); authMode='forgot'; renderAuthBody(); });
     document.getElementById('toSignupCoach').addEventListener('click', (e)=>{ e.preventDefault(); authMode='signup-coach'; renderAuthBody(); });
   }
 }
@@ -779,13 +875,47 @@ async function doLogin(){
   if(error){ toast('No se pudo iniciar sesión: '+error.message); return; }
   await afterAuth();
 }
+async function doForgot(){
+  const email = document.getElementById('a_email').value.trim();
+  if(!email){ toast('Escribe tu email.'); return; }
+  const btn = document.getElementById('forgotBtn'); btn.disabled = true; btn.textContent = 'Enviando…';
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: APP_URL });
+  btn.disabled = false; btn.textContent = 'Enviarme el enlace';
+  if(error){
+    toast(/rate|limit|seconds/i.test(error.message) ? 'Has pedido varios enlaces seguidos. Espera unos minutos y vuelve a probar.' : 'No se ha podido enviar el correo. Revisa el email e inténtalo de nuevo.');
+    return;
+  }
+  document.getElementById('authBody').innerHTML = `
+    <h3 style="font-size:15px;margin-bottom:8px;">Revisa tu correo</h3>
+    <p class="meta" style="margin-bottom:14px;">Si <b>${esc(email)}</b> tiene cuenta, te llegará un correo con un enlace en unos minutos (mira también en «Spam»). Ábrelo en este mismo móvil u ordenador.</p>
+    <p class="meta" style="text-align:center;"><a href="#" id="toLogin" style="color:var(--yellow);">Volver a iniciar sesión</a></p>`;
+  document.getElementById('toLogin').addEventListener('click', (e)=>{ e.preventDefault(); authMode='login'; renderAuthBody(); });
+}
+async function doRecover(){
+  const p1 = document.getElementById('a_pass').value, p2 = document.getElementById('a_pass2').value;
+  if(p1.length < 6){ toast('La contraseña debe tener al menos 6 caracteres.'); return; }
+  if(p1 !== p2){ toast('Las dos contraseñas no coinciden.'); return; }
+  const btn = document.getElementById('recoverBtn'); btn.disabled = true; btn.textContent = 'Guardando…';
+  const { error } = await sb.auth.updateUser({ password: p1 });
+  if(error){
+    btn.disabled = false; btn.textContent = 'Guardar y entrar';
+    toast('No se ha podido cambiar la contraseña. El enlace puede haber caducado: pide otro desde «¿Olvidaste tu contraseña?».');
+    return;
+  }
+  recoveryMode = false;
+  try{ history.replaceState(null, '', APP_URL); }catch(e){}
+  toast('Contraseña cambiada.');
+  await afterAuth();
+}
 async function doSignup(role, coachId){
   const name = document.getElementById('a_name').value.trim();
   const email = document.getElementById('a_email').value.trim();
   const pass = document.getElementById('a_pass').value;
   if(!name || !email || !pass){ toast('Rellena todos los campos.'); return; }
   if(pass.length < 6){ toast('La contraseña debe tener al menos 6 caracteres.'); return; }
-  const { data, error } = await sb.auth.signUp({email, password: pass});
+  if(!document.getElementById('a_consent').checked){ toast('Para crear la cuenta tienes que aceptar la política de privacidad.'); return; }
+  // Se guarda en la cuenta cuándo y qué versión de la política aceptó
+  const { data, error } = await sb.auth.signUp({email, password: pass, options:{ data:{ privacy_accepted_at: new Date().toISOString(), privacy_version: PRIVACY_VERSION } }});
   if(error){ toast('No se pudo crear la cuenta: '+error.message); return; }
   if(!data.session){
     toast('Revisa tu email para confirmar la cuenta antes de entrar.');
@@ -810,7 +940,7 @@ async function afterAuth(){
   view.role = profile.role;
   view.coachId = profile.role==='coach' ? profile.id : profile.coach_id;
   view.athleteId = profile.role==='athlete' ? profile.id : null;
-  view.section = profile.role==='coach' ? 'panel' : 'week';
+  view.section = profile.role==='coach' ? 'panel' : 'today';
   view.myName = profile.name;
   await startApp();
 }
@@ -834,6 +964,7 @@ const coachNav = [
   {id:'settings', label:'Opciones'}
 ];
 const athleteNav = [
+  {id:'today', label:'Hoy'},
   {id:'week', label:'Mi semana'},
   {id:'history', label:'Historial'},
   {id:'settings', label:'Opciones'}
@@ -1019,7 +1150,8 @@ function render(){
     else if(view.section==='tracking') renderTracking(main);
   } else {
     if(!view.athleteId){ renderAthletePicker(main); return; }
-    if(view.section==='week') renderAthleteWeek(main);
+    if(view.section==='today') renderAthleteToday(main);
+    else if(view.section==='week') renderAthleteWeek(main);
     else if(view.section==='history') renderAthleteHistory(main);
   }
 }
@@ -1054,7 +1186,18 @@ function renderSettings(main){
         <div class="theme-prev tp-light"><div class="tp-bar"></div><div class="tp-card"><div class="tp-line"></div><div class="tp-btn"></div></div></div>
         <strong>Estudio claro</strong><small>Blanco y limpio. Se lee mejor al sol.</small>
       </button>
+    </div>
+    <h3 style="font-size:15px;margin:26px 0 10px;">Instalar en el móvil</h3>
+    <div class="card settings-card">${isInstalled() ? '<p class="meta">✓ Ya estás usando la app instalada.</p>' : installStepsHtml()}</div>
+    <h3 style="font-size:15px;margin:26px 0 10px;">Privacidad</h3>
+    <div class="card settings-card">
+      <p class="meta" style="margin-bottom:10px;">Cómo se tratan tus datos en la app.</p>
+      <button class="btn btn-sm" id="privacyBtn">Ver la política de privacidad</button>
+      ${view.role==='athlete' ? `<hr class="settings-sep"><p class="meta" style="margin-bottom:10px;">Borra tu cuenta y todos tus datos de entrenamiento. No se puede deshacer.</p><button class="btn btn-danger btn-sm" id="deleteAccBtn">Borrar mi cuenta</button>` : ''}
     </div>`;
+  wireInstallBanner(main);
+  main.querySelector('#privacyBtn').addEventListener('click', showPrivacy);
+  const del = main.querySelector('#deleteAccBtn'); if(del) del.addEventListener('click', deleteAccountFlow);
   main.querySelectorAll('[data-theme-opt]').forEach(b=>b.addEventListener('click', async ()=>{
     const nt = b.getAttribute('data-theme-opt');
     if(nt===currentTheme()) return;
@@ -1174,7 +1317,7 @@ function renderAthletes(main){
       <div>
         <strong>${esc(a.name)}</strong>
         <div class="meta">${esc(a.sport||'—')}${a.email? ' · '+esc(a.email) : ''}</div>
-        ${a.notes? `<div class="meta" style="margin-top:4px;">${esc(a.notes)}</div>` : ''}
+        ${state.athleteNotes[a.id]? `<div class="meta" style="margin-top:4px;">🔒 ${esc(state.athleteNotes[a.id])}</div>` : ''}
       </div>
       <div class="actions">
         <button class="btn btn-sm btn-primary" data-plan="${a.id}">Planificación</button>
@@ -1208,7 +1351,7 @@ function athleteForm(id){
       <div class="field"><label>Email</label><input type="email" id="f_email" value="${esc(a.email)}" disabled title="El email de acceso no se puede editar aquí"></div>
     </div>
     <div class="field"><label>Teléfono (opcional)</label><input type="text" id="f_phone" value="${esc(a.phone)}" placeholder="+34 600 000 000"></div>
-    <div class="field"><label>Notas</label><textarea id="f_notes">${esc(a.notes)}</textarea></div>
+    <div class="field"><label>Notas privadas (solo las ves tú)</label><textarea id="f_notes">${esc(state.athleteNotes[a.id]||a.notes||'')}</textarea></div>
     <div class="modal-actions">
       <button class="btn" id="cancelBtn">Cancelar</button>
       <button class="btn btn-primary" id="saveBtn">Guardar</button>
@@ -1220,10 +1363,13 @@ function athleteForm(id){
       if(!name){ toast('Ponle un nombre al deportista.'); return; }
       const updates = {
         name, sport: body.querySelector('#f_sport').value.trim(),
-        phone: body.querySelector('#f_phone').value.trim(), notes: body.querySelector('#f_notes').value.trim()
+        phone: body.querySelector('#f_phone').value.trim(), notes: ''
       };
       const { error } = await sb.from('profiles').update(updates).eq('id', a.id);
       if(error){ toast('No se pudo guardar: '+error.message); return; }
+      const note = body.querySelector('#f_notes').value.trim();
+      if(note) state.athleteNotes[a.id] = note; else delete state.athleteNotes[a.id];
+      if(!(await persist('athleteNotes', true))) toast('Se ha guardado la ficha, pero no las notas. Revisa tu conexión.');
       state.athletes = await loadAthletes();
       closeModal(); render();
     });
@@ -2114,6 +2260,7 @@ function qForm(id){
             </div>
             <div class="field min-max" style="${item.type==='escala'?'':'display:none;'}"><label>Mín / Máx</label>
               <div class="row"><input type="number" value="${item.min??1}" data-f="min"><input type="number" value="${item.max??5}" data-f="max"></div>
+              <div class="row" style="margin-top:6px;"><input type="text" value="${esc(item.minLabel||'')}" data-f="minLabel" placeholder="Qué significa el mínimo (p. ej. Muy mal)"><input type="text" value="${esc(item.maxLabel||'')}" data-f="maxLabel" placeholder="Qué significa el máximo (p. ej. Muy bien)"></div>
             </div>
           </div>
           <button class="btn btn-ghost btn-sm" type="button" data-rmq="${item.id}">Eliminar pregunta</button>
@@ -2629,6 +2776,117 @@ function renderAthletePicker(main){
   }
 }
 
+/* ==================== ATHLETE: HOY ==================== */
+// Lo primero que ve el deportista: qué le toca hoy, en grande y con un botón.
+function renderAthleteToday(main){
+  const today = todayISO();
+  const mine = list=>list.filter(a=>a.athleteId===view.athleteId);
+  const sess = mine(state.assignments).filter(a=>a.date===today);
+  const qs = mine(state.qAssignments).filter(a=>a.date===today);
+  const all = [...sess.map(a=>({...a,_kind:'sesión'})), ...qs.map(a=>({...a,_kind:'cuestionario'}))];
+  const pending = all.filter(a=>a.status!=='completada');
+  const next = [...mine(state.assignments).map(a=>({...a,_kind:'sesión'})), ...mine(state.qAssignments).map(a=>({...a,_kind:'cuestionario'}))]
+    .filter(a=>a.date>today && a.status!=='completada').sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const h = new Date().getHours();
+  const hello = h<14 ? 'Buenos días' : h<21 ? 'Buenas tardes' : 'Buenas noches';
+  const firstName = (view.myName||'').split(' ')[0];
+  const exCount = a=>migrateBlocks(a.blocks).reduce((n,b)=>n+(b.exercises||[]).length,0);
+  const card = a=>{
+    const done = a.status==='completada', isS = a._kind==='sesión';
+    const meta = isS ? [`${exCount(a)} ejercicio${exCount(a)===1?'':'s'}`, a.focus||''].filter(Boolean).join(' · ')
+                     : `${(a.questions||[]).length} pregunta${(a.questions||[]).length===1?'':'s'} · 1 minuto`;
+    return `<div class="today-card ${done?'is-done':''}">
+      <div class="today-card-top"><span class="badge ${isS?'badge-pending':'badge-type'}">${isS?'Sesión':'Cuestionario'}</span>${done?'<span class="badge badge-done">✓ Hecho</span>':''}</div>
+      <h3>${esc(a.templateName)}</h3>
+      <p class="meta">${esc(meta)}</p>
+      <button class="btn ${done?'':'btn-primary'} today-go" data-kind="${a._kind}" data-id="${a.id}">${done ? 'Ver' : isS ? 'Empezar sesión' : 'Responder'}</button>
+    </div>`;
+  };
+  // Tira de la semana: un punto en los días con algo asignado
+  const monday = startOfWeek(today);
+  const strip = [0,1,2,3,4,5,6].map(i=>{
+    const d = addDays(monday,i);
+    const has = mine(state.assignments).some(a=>a.date===d) || mine(state.qAssignments).some(a=>a.date===d);
+    return `<div class="ws-day ${d===today?'is-today':''}"><span>${'LMXJVSD'[i]}</span><b>${Number(d.slice(8))}</b><i class="${has?'on':''}"></i></div>`;
+  }).join('');
+  main.innerHTML = `
+    <div class="today-head">
+      <p class="meta">${esc((d=>d.charAt(0).toUpperCase()+d.slice(1))(new Date().toLocaleDateString('es-ES',{weekday:'long', day:'numeric', month:'long'})))}</p>
+      <h2>${hello}${firstName?', '+esc(firstName):''}</h2>
+      <p class="meta">${!all.length ? 'Hoy no tienes nada programado.' : pending.length ? `Hoy tienes ${pending.length} cosa${pending.length===1?'':'s'} pendiente${pending.length===1?'':'s'}.` : '¡Lo de hoy ya está hecho! 💪'}</p>
+    </div>
+    ${installBannerHtml()}
+    <div class="week-strip" id="weekStrip" role="button" tabindex="0" title="Ver mi semana">${strip}</div>
+    <div class="today-list">
+      ${all.length ? all.map(card).join('') : `<div class="today-card today-rest"><h3>Día de descanso</h3><p class="meta">Recupera bien. ${next ? `Lo próximo: <b>${esc(next.templateName)}</b> el ${esc(fmtDate(next.date))}.` : 'Tu entrenador aún no ha programado nada más.'}</p></div>`}
+    </div>`;
+  main.querySelectorAll('.today-go').forEach(b=>b.addEventListener('click', ()=>{
+    const id = b.getAttribute('data-id');
+    if(b.getAttribute('data-kind')==='sesión') viewSessionAssignment(id,false); else viewQAssignment(id,false);
+  }));
+  const ws = main.querySelector('#weekStrip');
+  const goWeek = ()=>{ view.section='week'; weekOffset=0; render(); };
+  ws.addEventListener('click', goWeek);
+  ws.addEventListener('keydown', e=>{ if(e.key==='Enter') goWeek(); });
+  wireInstallBanner(main);
+}
+
+/* ==================== INSTALAR COMO APP ==================== */
+let deferredInstall = null; // Android/Chrome: permite mostrar nuestro propio botón «Instalar»
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferredInstall = e; });
+function isInstalled(){ return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone===true; }
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1); }
+function installStepsHtml(){
+  if(deferredInstall) return `<p class="meta">Pulsa el botón y confirma. Aparecerá el icono de AG en tu pantalla de inicio.</p><button class="btn btn-primary btn-sm" data-install-now>Instalar la app</button>`;
+  if(isIOS()) return `<ol class="install-steps"><li>Abre esta página en <b>Safari</b>.</li><li>Pulsa el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li><li>Elige <b>«Añadir a pantalla de inicio»</b> y pulsa <b>«Añadir»</b>.</li></ol>`;
+  return `<ol class="install-steps"><li>Abre esta página en <b>Chrome</b>.</li><li>Pulsa el menú <b>⋮</b> (arriba a la derecha).</li><li>Elige <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.</li></ol>`;
+}
+function installBannerHtml(){
+  let hidden = false; try{ hidden = localStorage.getItem('ap-install-hidden')==='1'; }catch(e){}
+  if(isInstalled() || hidden) return '';
+  return `<div class="install-banner"><div><strong>Instala la app en tu móvil</strong>${installStepsHtml()}</div>
+    <button class="btn btn-ghost btn-sm" data-install-hide aria-label="Ocultar">✕</button></div>`;
+}
+function wireInstallBanner(root){
+  const now = root.querySelector('[data-install-now]');
+  if(now) now.addEventListener('click', async ()=>{ if(!deferredInstall) return; deferredInstall.prompt(); try{ await deferredInstall.userChoice; }catch(e){} deferredInstall = null; render(); });
+  const hide = root.querySelector('[data-install-hide]');
+  if(hide) hide.addEventListener('click', ()=>{ try{ localStorage.setItem('ap-install-hidden','1'); }catch(e){} render(); });
+}
+
+/* ==================== PRIVACIDAD ==================== */
+// Texto base: Antonio debe revisarlo (idealmente con asesoramiento legal) antes de usar la app con deportistas.
+const PRIVACY_VERSION = '1';
+const PRIVACY_HTML = `
+  <p><b>Quién trata tus datos.</b> El responsable es el entrenador que te ha invitado a la app. Puedes contactar con él para cualquier duda sobre tus datos.</p>
+  <p><b>Qué datos.</b> Tu nombre, email y, si los das, tu deporte y teléfono. También lo que registras en la app: sesiones hechas, esfuerzo percibido (RPE), comentarios y respuestas a cuestionarios de bienestar (sueño, fatiga, estrés, ánimo…). Estos últimos pueden considerarse <b>datos relativos a la salud</b>.</p>
+  <p><b>Para qué.</b> Solo para planificar y seguir tu entrenamiento. No se usan para publicidad ni se venden.</p>
+  <p><b>Base legal.</b> Tu consentimiento expreso, que das al marcar la casilla al registrarte. Puedes retirarlo cuando quieras borrando tu cuenta.</p>
+  <p><b>Quién más los ve.</b> Solo tu entrenador. Tus compañeros de equipo no pueden ver tus datos. La app usa proveedores técnicos para funcionar: Supabase (base de datos y cuentas) y Netlify (alojamiento de la web).</p>
+  <p><b>Cuánto tiempo.</b> Mientras tengas la cuenta. Si la borras, se eliminan tus datos de la app.</p>
+  <p><b>Tus derechos.</b> Puedes pedir acceder, corregir o borrar tus datos, y oponerte o limitar su uso. Puedes borrar tu cuenta tú mismo en <b>Opciones → Borrar mi cuenta</b>. Si crees que no se respetan tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
+  <p class="meta">Versión ${PRIVACY_VERSION}.</p>`;
+function showPrivacy(){ openModal('Política de privacidad', `<div class="privacy-text">${PRIVACY_HTML}</div><div class="modal-actions"><button class="btn btn-primary" id="cancelBtn">Entendido</button></div>`, body=>{ body.querySelector('#cancelBtn').addEventListener('click', closeModal); }); }
+function deleteAccountFlow(){
+  openModal('Borrar mi cuenta', `
+    <p style="margin-bottom:10px;">Se borrarán <b>para siempre</b> tu cuenta y todo lo que has registrado: sesiones, RPE, comentarios y respuestas a cuestionarios. No se puede deshacer.</p>
+    <div class="field"><label>Para confirmar, escribe <b>BORRAR</b></label><input type="text" id="f_confirm" autocomplete="off"></div>
+    <div class="modal-actions"><button class="btn" id="cancelBtn">Cancelar</button><button class="btn btn-danger" id="delBtn">Borrar mi cuenta</button></div>
+  `, body=>{
+    body.querySelector('#cancelBtn').addEventListener('click', closeModal);
+    const btn = body.querySelector('#delBtn');
+    btn.addEventListener('click', async ()=>{
+      if(body.querySelector('#f_confirm').value.trim().toUpperCase()!=='BORRAR'){ toast('Escribe BORRAR para confirmar.'); return; }
+      btn.disabled = true; btn.textContent = 'Borrando…';
+      const { error } = await sb.rpc('delete_my_account');
+      if(error){ console.error(error); btn.disabled = false; btn.textContent = 'Borrar mi cuenta'; toast('No se ha podido borrar la cuenta. Inténtalo más tarde o pídeselo a tu entrenador.'); return; }
+      closeModal();
+      try{ await sb.auth.signOut(); }catch(e){}
+      document.getElementById('app').innerHTML = `<div style="min-height:100vh;width:100%;display:flex;align-items:center;justify-content:center;padding:20px;"><div class="card" style="max-width:380px;text-align:center;"><h3 style="margin-bottom:8px;">Cuenta borrada</h3><p class="meta">Tus datos se han eliminado de la app. ¡Gracias por entrenar con nosotros!</p></div></div>`;
+    });
+  });
+}
+
 /* ==================== ATHLETE: WEEK ==================== */
 function renderAthleteWeek(main){
   const monday = addDays(startOfWeek(todayISO()), weekOffset*7);
@@ -2642,7 +2900,7 @@ function renderAthleteWeek(main){
       <span class="meta">${fmtDate(monday)} – ${fmtDate(addDays(monday,6))}</span>
       <button class="btn btn-sm" id="nextWeek">Semana siguiente →</button>
     </div>
-    <div class="week-grid" id="weekGrid"></div>
+    <div class="week-grid athlete-week" id="weekGrid"></div>
   `;
   document.getElementById('prevWeek').addEventListener('click', ()=>{ weekOffset--; render(); });
   document.getElementById('nextWeek').addEventListener('click', ()=>{ weekOffset++; render(); });
@@ -2652,9 +2910,9 @@ function renderAthleteWeek(main){
       ...state.assignments.filter(a=>a.date===d && a.athleteId===view.athleteId).map(a=>({...a,_kind:'sesión'})),
       ...state.qAssignments.filter(a=>a.date===d && a.athleteId===view.athleteId).map(a=>({...a,_kind:'cuestionario'}))
     ];
-    return `<div class="day-col">
-      <div class="day-head ${d===todayISO()?'today':''}">${fmtDate(d)}</div>
-      ${items.map(it=>`<div class="day-item" data-kind="${it._kind}" data-id="${it.id}">
+    return `<div class="day-col ${d===todayISO()?'is-today':''}">
+      <div class="day-head ${d===todayISO()?'today':''}">${fmtDate(d)}${d===todayISO()?' · hoy':''}</div>
+      ${items.map(it=>`<div class="day-item ${it._kind==='cuestionario'?'is-q':''}" data-kind="${it._kind}" data-id="${it.id}">
         <span class="t">${esc(it.templateName)}</span>${it.status==='completada'?'✓ completada':'pendiente'}
       </div>`).join('') || '<div class="meta" style="font-size:11px;">Descanso</div>'}
     </div>`;
@@ -2793,10 +3051,11 @@ function viewQAssignment(id, readOnlyCoachView, opts){
     if(q.type==='escala'){
       const opts = [];
       for(let i=q.min;i<=q.max;i++) opts.push(i);
-      return `<div class="field"><label>${esc(q.text)}</label>
-        <div class="scale-opts" data-scale="${q.id}">
-          ${opts.map(o=>`<button type="button" class="scale-opt ${Number(val)===o?'selected':''}" data-val="${o}">${o}</button>`).join('')}
-        </div></div>`;
+      return `<div class="field q-field"><label class="q-label">${esc(q.text)}</label>
+        <div class="scale-opts ${opts.length<=6?'scale-big':''}" data-scale="${q.id}">
+          ${opts.map(o=>`<button type="button" class="scale-opt ${Number(val)===o?'selected':''}" data-val="${o}" aria-label="${o}">${o}</button>`).join('')}
+        </div>
+        ${q.minLabel||q.maxLabel ? `<div class="scale-legend"><span>${q.min} = ${esc(q.minLabel||'')}</span><span>${q.max} = ${esc(q.maxLabel||'')}</span></div>` : ''}</div>`;
     }
     if(q.type==='numero'){
       return `<div class="field"><label>${esc(q.text)}</label><input type="number" data-resp="${q.id}" value="${val??''}"></div>`;
@@ -2868,6 +3127,7 @@ function renderAthleteHistory(main){
   else { authMode = 'login'; }
 
   const { data: { session } } = await sb.auth.getSession();
+  if(recoveryMode){ authMode = 'recovery'; renderAuthScreen(); return; }
   if(session){
     await afterAuth();
   } else {
