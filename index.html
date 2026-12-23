@@ -239,6 +239,33 @@
   .day-item-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
   .item-actions{display:flex;gap:6px;flex-wrap:wrap;}
   .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  /* Estado del equipo y gráficas */
+  .team-row{cursor:pointer;}
+  .team-row:hover td, .team-row:focus td{background:var(--yellow-dim);}
+  .team-row:focus{outline:none;}
+  .alert-chip{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;margin:1px 0;white-space:nowrap;border:1px solid var(--line);}
+  .alert-chip.ok{color:var(--chalk-dim);}
+  .alert-chip.warn{color:#B45309;background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.35);}
+  .alert-chip.bad{color:var(--danger);background:var(--ember-dim);border-color:var(--ember);}
+  :root:not([data-theme="light"]) .alert-chip.warn{color:#FBBF24;}
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+  .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg-panel-2);display:flex;flex-direction:column;gap:2px;}
+  .kpi span{font-size:11.5px;color:var(--chalk-dim);}
+  .kpi b{font-family:var(--font-display);font-size:22px;font-variant-numeric:tabular-nums;}
+  .kpi b small{font-size:12px;color:var(--chalk-dim);font-weight:500;}
+  .kpi em{font-style:normal;font-size:11px;color:var(--chalk-faint);}
+  .chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;}
+  .chart-grid > *{min-width:0;}
+  .chart-title{font-size:12.5px;color:var(--chalk-dim);font-weight:600;margin:0 0 6px;}
+  .chart{width:100%;height:auto;display:block;}
+  .ch-grid{stroke:var(--line);stroke-width:1;}
+  .ch-axis{fill:var(--chalk-faint);font-size:10px;font-family:var(--font-body);font-variant-numeric:tabular-nums;}
+  .ch-bar{fill:var(--yellow);opacity:.42;}
+  .ch-bar-cur{fill:var(--yellow);}
+  .ch-hit:hover .ch-bar{opacity:.7;}
+  .ch-line{fill:none;stroke:var(--yellow);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;}
+  .ch-dot{fill:var(--yellow);stroke:var(--bg-panel);stroke-width:2;}
+  .ch-hit:hover .ch-dot{r:6;}
   /* Pantalla «Hoy» del deportista */
   .today-head{margin-bottom:16px;}
   .today-head h2{font-size:28px;font-weight:800;margin:2px 0 4px;}
@@ -1277,9 +1304,19 @@ function renderCoachPanel(main){
         ${rpeAvg==null ? emptyInline('Aún sin respuestas de RPE.') : gaugeSVG(Math.round(rpeAvg/10*100),100,rpeAvg+'/10','var(--ember)')}
       </div>
     </div>
+    <h3 style="font-size:15px;margin-bottom:4px;">Estado del equipo</h3>
+    <p class="meta" style="margin-bottom:10px;">Toca un deportista para ver sus gráficas.</p>
+    <div class="table-scroll" style="margin-bottom:22px;"><table class="team-table">
+      <thead><tr><th>Deportista</th><th class="num">Carga 7 días</th><th class="num">vs. 7 anteriores</th><th class="num">Wellness 7 d</th><th class="num">Cumplimiento</th><th>Avisos</th></tr></thead>
+      <tbody>${state.athletes.map(a=>{ const st = athleteStats(a.id), ch = pctChange(st.last7, st.prev7);
+        return `<tr class="team-row" data-prog="${a.id}" tabindex="0"><td><strong>${esc(a.name)}</strong></td><td class="num">${st.last7} UA</td>
+          <td class="num">${ch==null?'—':(ch>=0?'+':'')+ch+'%'}</td><td class="num">${st.wellness7==null?'—':st.wellness7}</td>
+          <td class="num">${st.compliance==null?'—':st.compliance+'%'}</td><td>${alertChips(st.alerts)}</td></tr>`; }).join('') || `<tr><td colspan="6" class="meta">Aún no tienes deportistas.</td></tr>`}</tbody>
+    </table></div>
     <h3 style="font-size:15px;margin-bottom:10px;">Comentarios recientes de deportistas</h3>
     <div id="recentFeedback"></div>
   `;
+  main.querySelectorAll('[data-prog]').forEach(r=>{ const go = ()=>athleteProgress(r.getAttribute('data-prog')); r.addEventListener('click', go); r.addEventListener('keydown', e=>{ if(e.key==='Enter') go(); }); });
   const fbEl = main.querySelector('#recentFeedback');
   if(!recentFeedback.length){
     fbEl.innerHTML = emptyInline('Todavía no hay comentarios de sesiones completadas.');
@@ -1293,6 +1330,114 @@ function renderCoachPanel(main){
         </div>
       </div>`).join('');
   }
+}
+
+/* ==================== CARGA, WELLNESS Y CUMPLIMIENTO ==================== */
+// Carga de sesión (método sRPE de Foster): RPE (1-10) × minutos. Unidad: UA (unidades arbitrarias).
+function sessionMinutes(a){ return Number(a.durationDone) || Number(a.duration) || null; }
+function sessionLoad(a){ const m = sessionMinutes(a); return (a.status==='completada' && Number(a.rpe) && m) ? Math.round(Number(a.rpe)*m) : null; }
+// Wellness de un cuestionario: media de sus preguntas de escala, pasada a 0-100
+function wellnessScore(qa){
+  if(qa.status!=='completada' || qa.type!=='wellness') return null;
+  const vals = (qa.questions||[]).filter(q=>q.type==='escala').map(q=>{
+    const v = Number(qa.responses[q.id]), mn = Number(q.min??1), mx = Number(q.max??5);
+    return (qa.responses[q.id]===undefined || qa.responses[q.id]==='' || mx<=mn) ? null : (v-mn)/(mx-mn)*100;
+  }).filter(v=>v!=null);
+  return vals.length ? Math.round(vals.reduce((x,y)=>x+y,0)/vals.length) : null;
+}
+function athleteStats(athId){
+  const today = todayISO();
+  const ses = state.assignments.filter(a=>a.athleteId===athId);
+  const qs = state.qAssignments.filter(a=>a.athleteId===athId);
+  const loadBetween = (from, to)=>ses.filter(a=>a.date>=from && a.date<=to).reduce((n,a)=>n+(sessionLoad(a)||0),0);
+  // Últimas 8 semanas (lunes a domingo), la actual la última
+  const mon = startOfWeek(today);
+  const weeks = [7,6,5,4,3,2,1,0].map(k=>{ const w0 = addDays(mon,-7*k); return { start:w0, load: loadBetween(w0, addDays(w0,6)) }; });
+  const thisWeek = weeks[7].load, lastWeek = weeks[6].load;
+  // Para comparar sin que la semana en curso salga siempre a la baja: 7 días frente a los 7 anteriores
+  const last7 = loadBetween(addDays(today,-6), today), prev7 = loadBetween(addDays(today,-13), addDays(today,-7));
+  // Relación aguda:crónica (últimos 7 días frente a la media semanal de los últimos 28)
+  const acute = loadBetween(addDays(today,-6), today);
+  const chronic = loadBetween(addDays(today,-27), today)/4;
+  const acwr = chronic>0 && acute>0 ? acute/chronic : null;
+  // Wellness diario de los últimos 28 días (si hay varios el mismo día, la media)
+  const wByDay = {};
+  qs.forEach(q=>{ const w = wellnessScore(q); if(w!=null && q.date>addDays(today,-28) && q.date<=today){ (wByDay[q.date] = wByDay[q.date]||[]).push(w); } });
+  const wellness = Object.keys(wByDay).sort().map(d=>({ date:d, value: Math.round(wByDay[d].reduce((x,y)=>x+y,0)/wByDay[d].length) }));
+  const w7 = wellness.filter(p=>p.date>addDays(today,-7));
+  const wellness7 = w7.length ? Math.round(w7.reduce((x,p)=>x+p.value,0)/w7.length) : null;
+  // Cumplimiento de los últimos 28 días (lo que ya tocaba hacer)
+  const due = [...ses, ...qs].filter(a=>a.date>addDays(today,-28) && a.date<=today);
+  const doneN = due.filter(a=>a.status==='completada').length;
+  const compliance = due.length ? Math.round(doneN/due.length*100) : null;
+  const missed = [...ses, ...qs].filter(a=>a.date<today && a.date>addDays(today,-14) && a.status!=='completada').length;
+  const alerts = [];
+  if(acwr!=null && acwr>1.5 && acute>0) alerts.push({level:'warn', text:'Subida brusca de carga'});
+  if(wellness7!=null && wellness7<50) alerts.push({level:'bad', text:'Wellness bajo'});
+  else if(wellness7!=null && wellness7<65) alerts.push({level:'warn', text:'Wellness algo bajo'});
+  if(compliance!=null && compliance<60) alerts.push({level:'warn', text:'Cumple poco'});
+  return { weeks, thisWeek, lastWeek, last7, prev7, acwr, wellness, wellness7, compliance, missed, alerts };
+}
+function pctChange(now, before){ if(!before) return null; return Math.round((now-before)/before*100); }
+
+/* ==================== GRÁFICAS (SVG, una sola serie) ==================== */
+// Barras de carga semanal: la semana actual en rojo, las anteriores en rojo suave
+function weeklyLoadChart(weeks){
+  const W = 320, H = 150, padL = 34, padB = 22, padT = 10, innerW = W-padL-6, innerH = H-padB-padT;
+  const max = Math.max(...weeks.map(w=>w.load), 1);
+  const nice = (()=>{ const p = Math.pow(10, Math.floor(Math.log10(max))); const m = max/p; return (m<=2?2:m<=5?5:10)*p; })();
+  const bw = innerW/weeks.length, barW = Math.max(6, bw-6);
+  const y = v=>padT + innerH - v/nice*innerH;
+  const grid = [0, nice/2, nice].map(v=>`<line x1="${padL}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" class="ch-grid"/><text x="${padL-6}" y="${y(v)+3.5}" class="ch-axis" text-anchor="end">${v}</text>`).join('');
+  const bars = weeks.map((w,i)=>{
+    const x = padL + i*bw + (bw-barW)/2, h = Math.max(0, innerH - (y(w.load)-padT)), cur = i===weeks.length-1;
+    const top = y(w.load), r = Math.min(4, h);
+    const path = h>0 ? `M${x},${padT+innerH} V${top+r} Q${x},${top} ${x+r},${top} H${x+barW-r} Q${x+barW},${top} ${x+barW},${top+r} V${padT+innerH} Z` : '';
+    const label = cur ? 'Esta' : Number(w.start.slice(8))+'/'+Number(w.start.slice(5,7));
+    return `<g class="ch-hit"><title>Semana del ${fmtDate(w.start)}: ${w.load} UA</title>
+      <rect x="${padL+i*bw}" y="${padT}" width="${bw}" height="${innerH}" fill="transparent"/>
+      ${path?`<path d="${path}" class="${cur?'ch-bar-cur':'ch-bar'}"/>`:''}
+      <text x="${x+barW/2}" y="${H-6}" class="ch-axis" text-anchor="middle">${label}</text></g>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Carga semanal de las últimas 8 semanas">${grid}${bars}</svg>`;
+}
+// Línea de wellness (0-100) de los últimos 28 días
+function wellnessChart(points){
+  const W = 320, H = 150, padL = 34, padB = 22, padT = 10, innerW = W-padL-10, innerH = H-padB-padT;
+  const today = todayISO(), start = addDays(today,-27);
+  const dayIdx = d=>Math.round((new Date(d+'T00:00:00') - new Date(start+'T00:00:00'))/86400000);
+  const x = d=>padL + dayIdx(d)/27*innerW, y = v=>padT + innerH - v/100*innerH;
+  const grid = [0,50,100].map(v=>`<line x1="${padL}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" class="ch-grid"/><text x="${padL-6}" y="${y(v)+3.5}" class="ch-axis" text-anchor="end">${v}</text>`).join('');
+  const ticks = [[start,'start'], [addDays(start,14),'middle'], [today,'end']].map(([d,anc])=>`<text x="${x(d)}" y="${H-6}" class="ch-axis" text-anchor="${anc}">${Number(d.slice(8))}/${Number(d.slice(5,7))}</text>`).join('');
+  const line = points.length>1 ? `<polyline points="${points.map(p=>x(p.date)+','+y(p.value)).join(' ')}" class="ch-line"/>` : '';
+  const dots = points.map(p=>`<g class="ch-hit"><title>${fmtDate(p.date)}: ${p.value}/100</title><circle cx="${x(p.date)}" cy="${y(p.value)}" r="10" fill="transparent"/><circle cx="${x(p.date)}" cy="${y(p.value)}" r="4" class="ch-dot"/></g>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Wellness de los últimos 28 días">${grid}${ticks}${line}${dots}</svg>`;
+}
+function alertChips(alerts){
+  return alerts.length ? alerts.map(a=>`<span class="alert-chip ${a.level}">${a.level==='bad'?'⛔':'⚠️'} ${esc(a.text)}</span>`).join(' ') : '<span class="alert-chip ok">✓ Todo en orden</span>';
+}
+// Ficha de progreso de un deportista (para el entrenador), en hoja superpuesta
+function athleteProgress(athId){
+  const st = athleteStats(athId);
+  const area = openSheet();
+  const ch = pctChange(st.last7, st.prev7);
+  area.innerHTML = `<div class="card">
+    <div class="section-head" style="margin-bottom:12px;"><div><h3>${esc(athleteName(athId))}</h3><div class="sub">Progreso y estado</div></div>
+      <button class="btn btn-sm btn-primary" id="goPlan">Planificación</button></div>
+    <div class="kpi-row">
+      <div class="kpi"><span>Carga últimos 7 días</span><b>${st.last7} <small>UA</small></b><em>${ch==null?'—':(ch>=0?'+':'')+ch+'% vs. 7 días anteriores'}</em></div>
+      <div class="kpi"><span>Wellness 7 días</span><b>${st.wellness7==null?'—':st.wellness7+' <small>/100</small>'}</b><em>&nbsp;</em></div>
+      <div class="kpi"><span>Cumplimiento 28 días</span><b>${st.compliance==null?'—':st.compliance+'%'}</b><em>${st.missed? st.missed+' sin hacer (14 días)':'&nbsp;'}</em></div>
+      <div class="kpi"><span>Agudo : crónico</span><b>${st.acwr==null?'—':st.acwr.toFixed(2)}</b><em>Zona segura 0,8 – 1,3</em></div>
+    </div>
+    <p style="margin:10px 0 14px;">${alertChips(st.alerts)}</p>
+    <div class="chart-grid">
+      <div><h4 class="chart-title">Carga semanal (RPE × minutos)</h4>${weeklyLoadChart(st.weeks)}</div>
+      <div><h4 class="chart-title">Wellness (0 – 100)</h4>${st.wellness.length ? wellnessChart(st.wellness) : '<p class="meta">Sin respuestas de wellness en los últimos 28 días.</p>'}</div>
+    </div>
+    <p class="meta" style="margin-top:10px;font-size:11.5px;">La carga solo cuenta las sesiones completadas con RPE y minutos. Toca una barra o un punto para ver su valor.</p>
+  </div>`;
+  area.querySelector('#goPlan').addEventListener('click', ()=>{ closeSheet(); calendarAthleteFilter = athId; view.section='calendar'; weekOffset=0; monthOffset=0; render(); });
 }
 
 function emptyInline(msg){ return `<div class="meta" style="color:var(--chalk-faint);">${msg}</div>`; }
@@ -1333,12 +1478,14 @@ function renderAthletes(main){
         ${state.athleteNotes[a.id]? `<div class="meta" style="margin-top:4px;">🔒 ${esc(state.athleteNotes[a.id])}</div>` : ''}
       </div>
       <div class="actions">
+        <button class="btn btn-sm" data-prog="${a.id}">Progreso</button>
         <button class="btn btn-sm btn-primary" data-plan="${a.id}">Planificación</button>
         <button class="btn btn-sm" data-edit="${a.id}">Editar</button>
         <button class="btn btn-sm btn-danger" data-del="${a.id}">Dar de baja</button>
       </div>
     </div>`).join('');
   list.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click', ()=>athleteForm(b.getAttribute('data-edit'))));
+  list.querySelectorAll('[data-prog]').forEach(b=>b.addEventListener('click', ()=>athleteProgress(b.getAttribute('data-prog'))));
   // Ir directamente a la Planificación filtrada por este deportista
   list.querySelectorAll('[data-plan]').forEach(b=>b.addEventListener('click', ()=>{
     calendarAthleteFilter = b.getAttribute('data-plan');
@@ -1929,6 +2076,7 @@ function sessionForm(id, onSaved, opts){
     <div class="field"><label>Nombre de la sesión</label><input type="text" id="f_name" value="${esc(s.name)}"></div>
     <div class="row">
       <div class="field"><label>Enfoque (opcional)</label><input type="text" id="f_focus" value="${esc(s.focus)}" placeholder="p. ej. Fuerza tren superior"></div>
+      <div class="field" style="max-width:170px;"><label>Duración prevista (min)</label><input type="number" min="1" max="600" id="f_duration" value="${esc(s.duration??'')}" placeholder="p. ej. 60"></div>
     </div>
     ${opts.hideFolder ? '' : folderSelectHtml('sessions', (id || opts.data) ? folderOf('sessions', s) : undefined)}
     <label>Bloques de la sesión</label>
@@ -2190,6 +2338,7 @@ function sessionForm(id, onSaved, opts){
       if(!name){ toast('Ponle un nombre a la sesión.'); return; }
       if(opts.mustDifferFrom && name.toLowerCase()===opts.mustDifferFrom.toLowerCase()){ toast('Ponle un nombre distinto al de la sesión original.'); return; }
       s.name=name; s.focus=body.querySelector('#f_focus').value.trim(); s.notes=body.querySelector('#f_notes').value.trim();
+      s.duration = Number(body.querySelector('#f_duration').value) || null;
       s.blocks.forEach(normalizeSupersets);
       const fld = readFolderSelect(body); if(fld!==undefined) s.folderId = fld;
       if(opts.onSave){
@@ -2358,7 +2507,8 @@ function assignmentCard(kind, id, fromDate){
         <span class="meta">${isS?'Sesión':'Cuestionario'} · ${esc(athleteName(a.athleteId))}</span>
       </div>
       <div class="field"><label>Fecha programada</label><input type="date" id="f_asg_date" value="${a.date}"></div>
-      ${isS && a.focus ? `<p class="meta" style="margin:0 0 8px 0;">Enfoque: ${esc(a.focus)}</p>` : ''}
+      ${isS && (a.focus || a.duration) ? `<p class="meta" style="margin:0 0 8px 0;">${[a.focus?'Enfoque: '+esc(a.focus):'', a.duration?'Duración prevista: '+esc(a.duration)+' min':''].filter(Boolean).join(' · ')}</p>` : ''}
+      ${isS && sessionLoad(a)!=null ? `<p class="meta" style="margin:0 0 8px 0;">Carga: <b>${sessionLoad(a)}</b> UA (RPE ${esc(a.rpe)} × ${sessionMinutes(a)} min)</p>` : ''}
       ${isS && done && (a.rpe!=null || a.athleteNotes) ? `<p class="meta" style="margin:0 0 8px 0;">${a.rpe!=null?'RPE '+esc(a.rpe):''}${a.rpe!=null && a.athleteNotes?' · ':''}${a.athleteNotes?'«'+esc(a.athleteNotes)+'»':''}</p>` : ''}
       <div class="asg-actions">
         ${isS ? `<button type="button" class="asg-act" id="actEdit"><span>✎</span>Editar</button>` : ''}
@@ -2475,6 +2625,7 @@ function renderCalendar(main){
         <button class="btn btn-sm" id="calToday">Hoy</button>
         <button class="btn btn-sm" id="calNext" aria-label="Siguiente">›</button>
         <span class="cal-title">${title}</span>
+        ${isWeek ? `<button class="btn btn-sm" id="copyWeekBtn" title="Copiar lo de esta semana a otra semana o a otros deportistas">⧉ Copiar semana</button>` : ''}
       </div>
     </div>
     <div id="calGrid"></div>
@@ -2487,6 +2638,8 @@ function renderCalendar(main){
   document.getElementById('calPrev').addEventListener('click', ()=>{ if(isWeek) weekOffset--; else monthOffset--; render(); });
   document.getElementById('calNext').addEventListener('click', ()=>{ if(isWeek) weekOffset++; else monthOffset++; render(); });
   document.getElementById('calToday').addEventListener('click', ()=>{ weekOffset = 0; monthOffset = 0; render(); });
+  const cwb = document.getElementById('copyWeekBtn');
+  if(cwb) cwb.addEventListener('click', ()=>copyWeekForm(addDays(startOfWeek(today), weekOffset*7)));
   document.getElementById('assignBtn').addEventListener('click', ()=>assignForm(defaultAssignPrefill()));
 
   const grid = document.getElementById('calGrid');
@@ -2551,7 +2704,7 @@ function editAssignedSession(id){
       Aplicar también estos cambios a la sesión «${esc(tpl.name)}» de la pestaña Sesiones</label>
       <p class="meta" style="font-size:11.5px;margin:4px 0 0 0;">Lo ya asignado en otros días no cambia.</p>` : '';
   sessionForm(null, null, {
-    data: { id:a.id, name:a.templateName, focus:a.focus||'', notes: a.notes ?? (tpl ? tpl.notes||'' : ''), blocks:a.blocks },
+    data: { id:a.id, name:a.templateName, focus:a.focus||'', duration:a.duration??null, notes: a.notes ?? (tpl ? tpl.notes||'' : ''), blocks:a.blocks },
     title: `Editar sesión · ${fmtDate(a.date)} · ${athleteName(a.athleteId)}`,
     saveLabel: 'Guardar cambios', hideFolder: true, extraHtml,
     onSave: async (edited, body)=>{
@@ -2560,7 +2713,7 @@ function editAssignedSession(id){
       // Mantener lo que el deportista ya había marcado como hecho
       const doneById = {};
       prev.blocks.forEach(b=>(b.exercises||[]).forEach(x=>{ doneById[x.id] = !!x.done; }));
-      a.templateName = edited.name; a.focus = edited.focus; a.notes = edited.notes;
+      a.templateName = edited.name; a.focus = edited.focus; a.notes = edited.notes; a.duration = edited.duration;
       a.blocks = edited.blocks.map(b=>({ ...b, exercises:(b.exercises||[]).map(x=>({ ...x, done: doneById[x.id]||false })) }));
       const ok = await updateItem(a);
       if(!ok){
@@ -2569,7 +2722,7 @@ function editAssignedSession(id){
         return false;
       }
       if(applyTpl){
-        tpl.name = edited.name; tpl.focus = edited.focus; tpl.notes = edited.notes;
+        tpl.name = edited.name; tpl.focus = edited.focus; tpl.notes = edited.notes; tpl.duration = edited.duration;
         tpl.blocks = edited.blocks.map(b=>({ ...b, exercises:(b.exercises||[]).map(x=>{ const c = {...x}; delete c.done; return c; }) }));
         persist('sessionTemplates');
       }
@@ -2587,6 +2740,60 @@ function coachItemActions(kind, id){
 function wireCoachItemActions(root){
   root.querySelectorAll('[data-editasg]').forEach(b=>b.addEventListener('click', (e)=>{ e.stopPropagation(); closeModal(); closeSheet(); editAssignedSession(b.getAttribute('data-editasg')); }));
   root.querySelectorAll('[data-rmasg]').forEach(b=>b.addEventListener('click', (e)=>{ e.stopPropagation(); removeAssignment(b.getAttribute('data-rmkind'), b.getAttribute('data-rmasg')); }));
+}
+// Copiar todo lo asignado en una semana (con el filtro de deportista que haya) a otra semana
+function copyWeekForm(monday){
+  const end = addDays(monday,6);
+  const inWeek = list=>list.filter(a=>a.date>=monday && a.date<=end && (calendarAthleteFilter==='all' || a.athleteId===calendarAthleteFilter));
+  const srcS = inWeek(state.assignments), srcQ = inWeek(state.qAssignments);
+  if(!srcS.length && !srcQ.length){ toast('Esta semana no tiene nada que copiar.'); return; }
+  const single = calendarAthleteFilter!=='all';
+  openModal('Copiar semana', `
+    <p class="meta" style="margin-bottom:12px;">Se copia lo de la semana del <b>${fmtDate(monday)}</b> ${single ? 'de <b>'+esc(athleteName(calendarAthleteFilter))+'</b>' : 'de <b>todos los deportistas</b>'}: ${srcS.length} ${srcS.length===1?'sesión':'sesiones'} y ${srcQ.length} cuestionario${srcQ.length===1?'':'s'}. Cada cosa cae el mismo día de la semana.</p>
+    <div class="field"><label>Copiar a la semana que empieza el lunes…</label><input type="date" id="f_target" value="${addDays(monday,7)}"></div>
+    <div class="field"><label>Qué copiar</label>
+      <label class="check-row"><input type="checkbox" id="f_cs" ${srcS.length?'checked':'disabled'}> Sesiones</label>
+      <label class="check-row"><input type="checkbox" id="f_cq" ${srcQ.length?'checked':'disabled'}> Cuestionarios</label></div>
+    ${single ? `<fieldset><legend>Para</legend><div class="check-list">${state.athletes.map(x=>`<label class="check-row"><input type="checkbox" class="ath-check" value="${x.id}" ${x.id===calendarAthleteFilter?'checked':''}> ${esc(x.name)}</label>`).join('')}</div></fieldset>`
+      : `<p class="meta" style="margin-bottom:12px;">A cada deportista se le copia lo suyo. Para copiar lo de un deportista a otros, elige antes ese deportista en el filtro de Planificación.</p>`}
+    <p class="meta" style="font-size:11.5px;">Se copia sin lo que hubieran marcado o respondido. Lo que ya esté igual ese día no se duplica.</p>
+    <div class="modal-actions"><button class="btn" id="cancelBtn">Cancelar</button><button class="btn btn-primary" id="saveBtn">Copiar</button></div>
+  `, body=>{
+    body.querySelector('#cancelBtn').addEventListener('click', closeModal);
+    const btn = body.querySelector('#saveBtn');
+    btn.addEventListener('click', async ()=>{
+      const tv = body.querySelector('#f_target').value;
+      if(!tv){ toast('Elige la semana de destino.'); return; }
+      const target = startOfWeek(tv);
+      const shift = Math.round((new Date(target+'T00:00:00') - new Date(monday+'T00:00:00'))/86400000);
+      const targets = single ? Array.from(body.querySelectorAll('.ath-check:checked')).map(c=>c.value) : null;
+      if(single && !targets.length){ toast('Elige al menos un deportista.'); return; }
+      if(shift===0 && (!single || targets.every(t=>t===calendarAthleteFilter))){ toast('Elige otra semana o otro deportista.'); return; }
+      const make = (a, athleteId, isS)=>{
+        const c = JSON.parse(JSON.stringify(a));
+        c.id = uid(isS?'asg':'qasg'); c.athleteId = athleteId; c.date = addDays(a.date, shift);
+        c.status = 'pendiente'; c.completedAt = null;
+        if(isS){ c.rpe = null; c.athleteNotes = ''; delete c.durationDone; (c.blocks||[]).forEach(b=>(b.exercises||[]).forEach(x=>{ x.done = false; })); }
+        else c.responses = {};
+        return c;
+      };
+      const exists = (list, c)=>list.some(x=>x.athleteId===c.athleteId && x.date===c.date && x.templateName===c.templateName);
+      const newS = [], newQ = []; let skipped = 0;
+      const each = (src, isS, out, list)=>src.forEach(a=>(targets || [a.athleteId]).forEach(t=>{ const c = make(a, t, isS); if(exists(list, c) || exists(out, c)) skipped++; else out.push(c); }));
+      if(body.querySelector('#f_cs').checked) each(srcS, true, newS, state.assignments);
+      if(body.querySelector('#f_cq').checked) each(srcQ, false, newQ, state.qAssignments);
+      if(!newS.length && !newQ.length){ toast('No hay nada nuevo que copiar'+(skipped?' (ya estaba todo)':'')+'.'); return; }
+      btn.disabled = true; btn.textContent = 'Copiando…';
+      const okS = !newS.length || await insertItems('session', newS);
+      const okQ = !newQ.length || await insertItems('questionnaire', newQ);
+      if(okS) state.assignments.push(...newS);
+      if(okQ) state.qAssignments.push(...newQ);
+      if(!okS || !okQ){ btn.disabled = false; btn.textContent = 'Copiar'; toast('No se ha podido copiar todo. Revisa tu conexión.'); render(); return; }
+      toast(`Copiado: ${newS.length} ${newS.length===1?'sesión':'sesiones'} y ${newQ.length} cuestionario${newQ.length===1?'':'s'}`+(skipped?` (${skipped} ya estaba${skipped>1?'n':''})`:'')+'.');
+      closeModal();
+      weekOffset += Math.round(shift/7); render();
+    });
+  });
 }
 function defaultAssignPrefill(extra){
   return Object.assign({ athIds: calendarAthleteFilter!=='all' ? [calendarAthleteFilter] : [] }, extra||{});
@@ -2694,7 +2901,7 @@ function assignForm(prefill){
         if(sessId){
           const tpl = state.sessionTemplates.find(s=>s.id===sessId);
           newSessions.push({
-            id:uid('asg'), athleteId, date, templateId:tpl.id, templateName:tpl.name, focus:tpl.focus,
+            id:uid('asg'), athleteId, date, templateId:tpl.id, templateName:tpl.name, focus:tpl.focus, duration:tpl.duration||null,
             blocks: tpl.blocks.map(blk=>({
               id: blk.id, name: blk.name,
               supersets: JSON.parse(JSON.stringify(blk.supersets||[])),
@@ -2755,13 +2962,13 @@ function renderTracking(main){
   if(trackingTab==='sessions'){
     const rows = [...state.assignments].sort((a,b)=>b.date.localeCompare(a.date));
     if(!rows.length){ body.innerHTML = emptyBlock('Sin sesiones asignadas todavía.'); return; }
-    body.innerHTML = `<table><thead><tr><th>Fecha</th><th>Deportista</th><th>Sesión</th><th>Estado</th><th>RPE</th><th>Notas</th></tr></thead><tbody>
+    body.innerHTML = `<div class="table-scroll"><table><thead><tr><th>Fecha</th><th>Deportista</th><th>Sesión</th><th>Estado</th><th>RPE</th><th>Min</th><th>Carga</th><th>Notas</th></tr></thead><tbody>
       ${rows.map(a=>`<tr>
         <td>${fmtDate(a.date)}</td><td>${esc(athleteName(a.athleteId))}</td><td>${esc(a.templateName)}</td>
         <td>${a.status==='completada'?'<span class="badge badge-done">completada</span>':'<span class="badge badge-pending">pendiente</span>'}</td>
-        <td class="num">${a.rpe ?? '—'}</td><td>${esc(a.athleteNotes||'—')}</td>
+        <td class="num">${a.rpe ?? '—'}</td><td class="num">${sessionMinutes(a) ?? '—'}</td><td class="num">${sessionLoad(a) ?? '—'}</td><td>${esc(a.athleteNotes||'—')}</td>
       </tr>`).join('')}
-    </tbody></table>`;
+    </tbody></table></div>`;
   } else {
     const rows = [...state.qAssignments].sort((a,b)=>b.date.localeCompare(a.date));
     if(!rows.length){ body.innerHTML = emptyBlock('Sin cuestionarios asignados todavía.'); return; }
@@ -2806,7 +3013,7 @@ function renderAthleteToday(main){
   const exCount = a=>migrateBlocks(a.blocks).reduce((n,b)=>n+(b.exercises||[]).length,0);
   const card = a=>{
     const done = a.status==='completada', isS = a._kind==='sesión';
-    const meta = isS ? [`${exCount(a)} ejercicio${exCount(a)===1?'':'s'}`, a.focus||''].filter(Boolean).join(' · ')
+    const meta = isS ? [`${exCount(a)} ejercicio${exCount(a)===1?'':'s'}`, a.duration ? a.duration+' min' : '', a.focus||''].filter(Boolean).join(' · ')
                      : `${(a.questions||[]).length} pregunta${(a.questions||[]).length===1?'':'s'} · 1 minuto`;
     return `<div class="today-card ${done?'is-done':''}">
       <div class="today-card-top"><span class="badge ${isS?'badge-pending':'badge-type'}">${isS?'Sesión':'Cuestionario'}</span>${done?'<span class="badge badge-done">✓ Hecho</span>':''}</div>
@@ -2977,7 +3184,7 @@ function viewSessionAssignment(id, readOnlyCoachView, opts){
     <div class="card">
       <div class="card-tab ${a.status==='completada'?'tab-sage':'tab-yellow'}"></div>
       <div class="section-head" style="margin-bottom:14px;">
-        <div><h3>${esc(a.templateName)}</h3><div class="sub">${fmtDate(a.date)} · ${esc(athleteName(a.athleteId))}${a.focus? ' · '+esc(a.focus):''}</div></div>
+        <div><h3>${esc(a.templateName)}</h3><div class="sub">${fmtDate(a.date)} · ${esc(athleteName(a.athleteId))}${a.focus? ' · '+esc(a.focus):''}${a.duration? ' · ⏱ '+esc(a.duration)+' min':''}</div></div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           ${a.status==='completada'?'<span class="badge badge-done">completada</span>':'<span class="badge badge-pending">pendiente</span>'}
           ${readonly && view.role==='coach' ? coachItemActions('sesión', a.id) : ''}
@@ -2986,8 +3193,12 @@ function viewSessionAssignment(id, readOnlyCoachView, opts){
       ${a.notes ? `<p class="sv-notes" style="margin:0 0 10px 0;">${esc(a.notes)}</p>` : ''}
       ${blocksHtml}
       ${!readonly ? `
-        <div class="field" style="margin-top:16px;"><label>RPE de la sesión (1-10, opcional)</label>
-          <input type="number" min="1" max="10" id="f_rpe" value="${a.rpe??''}"></div>
+        <div class="row" style="margin-top:16px;">
+          <div class="field"><label>Esfuerzo de la sesión · RPE (1 muy suave – 10 máximo)</label>
+            <input type="number" min="1" max="10" inputmode="numeric" id="f_rpe" value="${a.rpe??''}"></div>
+          <div class="field"><label>Minutos que has entrenado</label>
+            <input type="number" min="1" max="600" inputmode="numeric" id="f_dur" value="${a.durationDone ?? a.duration ?? ''}"></div>
+        </div>
         <div class="field"><label>Comentarios / sensaciones</label><textarea id="f_notes">${esc(a.athleteNotes)}</textarea></div>
         <button class="btn btn-primary" id="completeBtn">${a.status==='completada'?'Actualizar':'Marcar como completada'}</button>
       ` : (a.athleteNotes ? `<div class="field" style="margin-top:14px;"><label>Comentario del deportista</label><p>${esc(a.athleteNotes)}</p></div>` : '')}
@@ -3014,8 +3225,9 @@ function viewSessionAssignment(id, readOnlyCoachView, opts){
   if(completeBtn){
     completeBtn.addEventListener('click', async ()=>{
       // Guardamos los valores anteriores por si el guardado falla y hay que deshacer
-      const prev = { rpe:a.rpe, athleteNotes:a.athleteNotes, status:a.status, completedAt:a.completedAt };
+      const prev = { rpe:a.rpe, athleteNotes:a.athleteNotes, status:a.status, completedAt:a.completedAt, durationDone:a.durationDone };
       a.rpe = area.querySelector('#f_rpe').value ? Number(area.querySelector('#f_rpe').value) : null;
+      a.durationDone = Number(area.querySelector('#f_dur').value) || null;
       a.athleteNotes = area.querySelector('#f_notes').value.trim();
       a.status = 'completada'; a.completedAt = new Date().toISOString();
       const label = completeBtn.textContent;
@@ -3112,23 +3324,40 @@ function viewQAssignment(id, readOnlyCoachView, opts){
 }
 
 /* ==================== ATHLETE: HISTORY ==================== */
+let historyShowAll = { s:false, q:false };
 function renderAthleteHistory(main){
   const sessions = state.assignments.filter(a=>a.athleteId===view.athleteId && a.status==='completada').sort((a,b)=>b.date.localeCompare(a.date));
   const quests = state.qAssignments.filter(a=>a.athleteId===view.athleteId && a.status==='completada').sort((a,b)=>b.date.localeCompare(a.date));
   main.innerHTML = `
     <div class="section-head"><div><h2>Historial</h2><div class="sub">${esc(athleteName(view.athleteId))}</div></div></div>
+    ${(()=>{ const st = athleteStats(view.athleteId);
+      return `<h3 style="font-size:14px;margin:8px 0 10px;">Tu evolución</h3>
+      <div class="kpi-row" style="margin-bottom:12px;">
+        <div class="kpi"><span>Sesiones hechas (28 días)</span><b>${state.assignments.filter(a=>a.athleteId===view.athleteId && a.status==='completada' && a.date>addDays(todayISO(),-28)).length}</b></div>
+        <div class="kpi"><span>Cumplimiento (28 días)</span><b>${st.compliance==null?'—':st.compliance+'%'}</b></div>
+        <div class="kpi"><span>Wellness (7 días)</span><b>${st.wellness7==null?'—':st.wellness7+' <small>/100</small>'}</b></div>
+      </div>
+      <div class="chart-grid" style="margin-bottom:8px;">
+        <div class="card"><h4 class="chart-title">Tu carga semanal</h4>${weeklyLoadChart(st.weeks)}</div>
+        <div class="card"><h4 class="chart-title">Tu wellness</h4>${st.wellness.length ? wellnessChart(st.wellness) : '<p class="meta">Responde el wellness para ver tu evolución.</p>'}</div>
+      </div>
+      <p class="meta" style="font-size:11.5px;margin-bottom:18px;">La carga es el esfuerzo (RPE) por los minutos de cada sesión. Para que cuente, pon los dos al completarla.</p>`; })()}
     <h3 style="font-size:14px;margin:8px 0 10px;">Sesiones completadas</h3>
     <div id="hSess"></div>
     <h3 style="font-size:14px;margin:22px 0 10px;">Cuestionarios respondidos</h3>
     <div id="hQuest"></div>
   `;
   const hSess = document.getElementById('hSess');
-  hSess.innerHTML = sessions.length ? sessions.map(a=>`
-    <div class="list-row"><div><strong>${esc(a.templateName)}</strong><div class="meta">${fmtDate(a.date)}${a.rpe? ' · RPE '+a.rpe:''}</div>
-    ${a.athleteNotes? `<div style="margin-top:4px;">${esc(a.athleteNotes)}</div>`:''}</div></div>`).join('') : emptyBlock('Todavía no has completado sesiones.');
+  const LIMIT = 10;
+  const moreBtn = (n, id)=> n>LIMIT ? `<button class="btn btn-sm" id="${id}" style="margin-top:4px;">Ver todas (${n})</button>` : '';
+  hSess.innerHTML = sessions.length ? sessions.slice(0, historyShowAll.s ? undefined : LIMIT).map(a=>`
+    <div class="list-row"><div><strong>${esc(a.templateName)}</strong><div class="meta">${fmtDate(a.date)}${a.rpe? ' · RPE '+a.rpe:''}${sessionMinutes(a)? ' · '+sessionMinutes(a)+' min':''}${sessionLoad(a)!=null? ' · carga '+sessionLoad(a)+' UA':''}</div>
+    ${a.athleteNotes? `<div style="margin-top:4px;">${esc(a.athleteNotes)}</div>`:''}</div></div>`).join('') + (historyShowAll.s ? '' : moreBtn(sessions.length,'moreS')) : emptyBlock('Todavía no has completado sesiones.');
   const hQuest = document.getElementById('hQuest');
-  hQuest.innerHTML = quests.length ? quests.map(a=>`
-    <div class="list-row"><div><strong>${esc(a.templateName)}</strong><div class="meta">${fmtDate(a.date)}</div></div></div>`).join('') : emptyBlock('Todavía no has respondido cuestionarios.');
+  hQuest.innerHTML = quests.length ? quests.slice(0, historyShowAll.q ? undefined : LIMIT).map(a=>`
+    <div class="list-row"><div><strong>${esc(a.templateName)}</strong><div class="meta">${fmtDate(a.date)}${wellnessScore(a)!=null?' · wellness '+wellnessScore(a)+'/100':''}</div></div></div>`).join('') + (historyShowAll.q ? '' : moreBtn(quests.length,'moreQ')) : emptyBlock('Todavía no has respondido cuestionarios.');
+  const mS = document.getElementById('moreS'); if(mS) mS.addEventListener('click', ()=>{ historyShowAll.s = true; renderAthleteHistory(main); });
+  const mQ = document.getElementById('moreQ'); if(mQ) mQ.addEventListener('click', ()=>{ historyShowAll.q = true; renderAthleteHistory(main); });
 }
 
 /* ==================== BOOT ==================== */

@@ -144,6 +144,19 @@ varios entrenadores independientes, cada uno con su propio equipo.
   instalarla en el móvil que se puede ocultar), su semana con lo asignado, detalle de sesión (marcar
   bloques/ejercicios hechos, dejar RPE y comentarios, reproductor de
   vídeo incrustado), responder cuestionarios, historial.
+- Carga y seguimiento (bloque 2): las sesiones tienen `duration` (minutos
+  previstos, en la plantilla y copiada al asignar) y al completarlas el
+  deportista pone RPE y `durationDone`. Carga = RPE × minutos (sRPE, en UA):
+  `sessionLoad`, `sessionMinutes`. Wellness de un cuestionario tipo
+  'wellness' = media de sus escalas pasada a 0-100 (`wellnessScore`).
+  `athleteStats` da carga de 8 semanas, últimos 7 días frente a los 7
+  anteriores, relación agudo:crónico (7 d / media semanal de 28 d),
+  wellness 28 días, cumplimiento 28 días y avisos (subida brusca > 1,5,
+  wellness < 50/65, cumplimiento < 60 %). Panel: tabla «Estado del equipo»;
+  ficha «Progreso» (`athleteProgress`) con gráficas SVG propias
+  (`weeklyLoadChart`, `wellnessChart`); el historial del deportista muestra
+  su evolución. Planificación (vista Semana): «Copiar semana» a otra semana
+  y/o a otros deportistas (`copyWeekForm`).
 - Ver una sesión/cuestionario (deportista o entrenador) se abre en una
   hoja superpuesta (`openSheet`/`closeSheet`, pantalla completa en móvil).
   La sesión se pinta en tarjetas por ejercicio (miniatura del vídeo que se
