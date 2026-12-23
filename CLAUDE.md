@@ -148,7 +148,13 @@ varios entrenadores independientes, cada uno con su propio equipo.
   grandes con «Empezar sesión» / «Responder», tira de la semana, aviso para
   instalarla en el móvil que se puede ocultar), su semana con lo asignado, detalle de sesión (marcar
   bloques/ejercicios hechos, dejar RPE y comentarios, reproductor de
-  vídeo incrustado), responder cuestionarios, historial.
+  vídeo incrustado), responder cuestionarios, historial. El RPE de la
+  sesión se marca con 11 botones grandes (0-10, escala CR-10 de Foster,
+  `RPE_ESCALA`, colores por banda Verde 0-4 / Amarillo 5-6 / Rojo 7-10).
+- Móvil: el menú va arriba, fijo al bajar, y se desliza de lado
+  (entrenador, orden por uso: Panel, Planificación, Deportistas…); el del
+  deportista (4 apartados) cabe entero. No usar barra fija abajo: la
+  pastilla de Netlify ocupa la esquina inferior derecha.
 - **Sistema de carga: `ESPECIFICACION-CARGA-Y-ENTRENAMIENTO.md` es la fuente
   de verdad** (no inventar coeficientes, umbrales ni textos). Fase A hecha:
   cada sesión (plantilla y asignada) tiene `tipo` (4 tipos), `impacto`

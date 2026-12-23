@@ -620,6 +620,25 @@
   .role-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12.5px;}
   .role-head a{color:var(--yellow);}
   .role-tag{padding:3px 10px;border-radius:999px;border:1px solid var(--line-strong);color:var(--chalk-dim);}
+  .row:has(> .rpe-field){display:flex;flex-direction:column;align-items:stretch;}
+  .row:has(> .rpe-field) > .field{width:100%;max-width:none;}
+  .row:has(> .rpe-field) > .field:last-child{max-width:220px;}
+  .rpe-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
+  .rpe-opt{min-height:48px;border-radius:12px;border:1px solid var(--line-strong);border-bottom:3px solid var(--rpe);background:var(--bg-panel-2);color:var(--chalk);font:inherit;font-size:18px;font-weight:700;cursor:pointer;}
+  .rpe-opt.selected{background:var(--rpe);border-color:var(--rpe);color:#fff;box-shadow:0 0 0 2px var(--chalk) inset;}
+  .rpe-label{margin-top:8px;font-size:13.5px;color:var(--chalk-dim);min-height:20px;}
+  .rpe-label b{color:var(--chalk);font-size:15px;}
+  .sv-check{min-width:48px;min-height:48px;justify-content:center;font-size:11.5px;}
+  .sv-check input{width:30px;height:30px;}
+  @media(max-width:760px){
+    #sidebar{position:sticky;top:0;z-index:40;padding:8px 10px;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent);}
+    #sidebar::-webkit-scrollbar{display:none;}
+    .nav-item{white-space:nowrap;padding:10px 12px;min-height:40px;}
+    .nav-item .nav-dot{display:none;}
+    body.is-athlete #sidebar{-webkit-mask-image:none;mask-image:none;}
+    body.is-athlete nav.side-nav{flex:1;justify-content:space-between;}
+    body.is-athlete .nav-item{flex:1;justify-content:center;padding:10px 6px;}
+  }
   /* Hueco libre abajo para que la pastilla «Powered by Netlify» (abajo a la derecha, puesta por
      Netlify en el plan gratuito) no tape los últimos botones: siempre se puede bajar un poco más. */
   #main{padding-bottom:calc(96px + env(safe-area-inset-bottom));}
@@ -1096,13 +1115,13 @@ async function startApp(){
 /* ==================== NAV CONFIG ==================== */
 const coachNav = [
   {id:'panel', label:'Panel'},
-  {id:'athletes', label:'Deportistas'},
-  {id:'share', label:'Compartir'},
-  {id:'exercises', label:'Ejercicios'},
-  {id:'sessions', label:'Sesiones'},
-  {id:'questionnaires', label:'Cuestionarios'},
   {id:'calendar', label:'Planificación'},
+  {id:'athletes', label:'Deportistas'},
+  {id:'sessions', label:'Sesiones'},
+  {id:'exercises', label:'Ejercicios'},
+  {id:'questionnaires', label:'Cuestionarios'},
   {id:'tracking', label:'Seguimiento'},
+  {id:'share', label:'Compartir'},
   {id:'settings', label:'Opciones'}
 ];
 const athleteNav = [
@@ -1114,6 +1133,7 @@ const athleteNav = [
 
 /* ==================== RENDER SHELL ==================== */
 function renderShell(){
+  document.body.classList.toggle('is-athlete', view.role==='athlete');
   renderSideNav();
   renderTopbar();
 }
@@ -1128,6 +1148,9 @@ function renderSideNav(){
   el.querySelectorAll('[data-nav]').forEach(item=>{
     item.addEventListener('click', ()=>{ view.section = item.getAttribute('data-nav'); weekOffset = 0; monthOffset = 0; render(); });
   });
+  // En el móvil el menú se desliza de lado: deja a la vista el apartado en el que estás
+  const act = el.querySelector('.nav-item.active');
+  if(act && window.matchMedia('(max-width:760px)').matches){ const sb = document.getElementById('sidebar'); sb.scrollLeft = Math.max(0, act.offsetLeft - 60); }
 }
 
 function renderTopbar(){
@@ -1703,6 +1726,10 @@ function sessionMinutes(a){ return tipoDe(a)==='Descanso' ? 0 : (numOrNull(a.dur
 function sessionLoad(a){ const c = cargaSesion(a, loadCfg().coefs); return c.registered && c.tipo!=='Descanso' && !c.missing ? Math.round(c.raw) : null; }
 function impactChip(a){ const t = tipoDe(a), imp = impactoEfectivo(t, a.impacto); return `<span class="imp-chip" style="--imp:${IMPACTO_COLOR[imp]}">${esc(t==='Preparación Física' ? 'PF · '+imp : imp)}</span>`; }
 const fmtN = (v,d)=>v==null ? '—' : Number(v).toFixed(d||0).replace('.',',');
+
+// Escala CR-10 de Foster (anclas originales; 6, 8 y 9 no tienen texto propio en la escala)
+const RPE_ESCALA = ['Reposo','Muy, muy fácil','Fácil','Moderado','Algo duro','Duro','Entre duro y muy duro','Muy duro','Entre muy duro y máximo','Entre muy duro y máximo','Máximo'];
+function rpeColor(v){ return v<=4 ? '#3f9142' : v<=6 ? '#d9a521' : '#cf2e2e'; }
 
 /* ==================== DOMINIO · PLANIFICACIÓN ==================== */
 const FASES = ['General','Específica','Competitiva'];
@@ -4006,8 +4033,10 @@ function viewSessionAssignment(id, readOnlyCoachView, opts){
       ${blocksHtml}
       ${!readonly ? `
         ${tipoDe(a)==='Descanso' ? `<p class="meta" style="margin-top:16px;">Día de descanso: no hace falta registrar RPE ni minutos.</p>` : `<div class="row" style="margin-top:16px;">
-          <div class="field"><label>Esfuerzo de la sesión · RPE (0 nada – 10 máximo)</label>
-            <input type="number" min="0" max="10" step="1" inputmode="numeric" id="f_rpe" value="${a.rpe??''}"></div>
+          <div class="field rpe-field"><label>¿Cómo de dura ha sido la sesión? (RPE)</label>
+            <input type="hidden" id="f_rpe" value="${a.rpe??''}">
+            <div class="rpe-grid" role="radiogroup" aria-label="RPE de 0 a 10">${RPE_ESCALA.map((t,v)=>`<button type="button" class="rpe-opt ${Number(a.rpe)===v && a.rpe!=null && a.rpe!==''?'selected':''}" data-rpe="${v}" style="--rpe:${rpeColor(v)}" role="radio" aria-checked="${Number(a.rpe)===v}" aria-label="${v}: ${t}">${v}</button>`).join('')}</div>
+            <div class="rpe-label" id="rpeLabel">${a.rpe!=null && a.rpe!=='' ? `<b>${a.rpe}</b> · ${RPE_ESCALA[Number(a.rpe)]}` : 'Toca un número: 0 = reposo · 10 = máximo'}</div></div>
           <div class="field"><label>Minutos que has entrenado</label>
             <input type="number" min="0" max="300" inputmode="numeric" id="f_dur" value="${a.durationDone ?? a.duration ?? ''}"></div>
         </div>`}
@@ -4033,6 +4062,12 @@ function viewSessionAssignment(id, readOnlyCoachView, opts){
       });
     });
   });
+  area.querySelectorAll('[data-rpe]').forEach(btn=>btn.addEventListener('click', ()=>{
+    const inp = area.querySelector('#f_rpe'), v = btn.getAttribute('data-rpe');
+    const off = inp.value===v; inp.value = off ? '' : v;
+    area.querySelectorAll('[data-rpe]').forEach(x=>{ const on = !off && x===btn; x.classList.toggle('selected', on); x.setAttribute('aria-checked', on); });
+    area.querySelector('#rpeLabel').innerHTML = off ? 'Toca un número: 0 = reposo · 10 = máximo' : `<b>${v}</b> · ${RPE_ESCALA[Number(v)]}`;
+  }));
   const completeBtn = area.querySelector('#completeBtn');
   if(completeBtn){
     completeBtn.addEventListener('click', async ()=>{
