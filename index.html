@@ -670,6 +670,20 @@
   .guide-link b{color:var(--yellow);}
   .dl-grid{display:flex;flex-wrap:wrap;gap:8px;}
   .dl-grid small{font-weight:400;color:var(--chalk-faint);margin-left:4px;}
+  .rs-warn{border:1px solid var(--yellow);background:transparent;background:color-mix(in srgb, var(--yellow) 10%, transparent);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13.5px;}
+  .rs-ok{border:1px solid var(--sage);border-radius:10px;padding:10px 12px;margin:10px 0;color:var(--sage);font-weight:600;}
+  .rs-table{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+  .rs-row{border:1px solid var(--line);border-radius:10px;padding:9px 11px;}
+  .rs-row.is-empty{opacity:.6;}
+  .rs-check{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;}
+  .rs-check input{width:18px;height:18px;accent-color:var(--yellow);}
+  .rs-counts{font-size:12.5px;color:var(--chalk-dim);margin:3px 0 0 26px;}
+  .rs-counts .rs-add{color:var(--yellow);}
+  .rs-list{margin:4px 0 0 26px;font-size:12.5px;}
+  .rs-list summary{cursor:pointer;color:var(--chalk-dim);}
+  .rs-list ul{margin:6px 0 0;padding-left:18px;max-height:220px;overflow:auto;}
+  .rs-result{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:6px;}
+  .rs-ok-li{color:var(--sage);} .rs-fail-li{color:var(--yellow);}
   .role-pick{display:flex;flex-direction:column;gap:10px;}
   .role-btn{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:16px;border-radius:14px;border:1px solid var(--line-strong);background:var(--glass, var(--bg-panel));color:var(--chalk);cursor:pointer;font:inherit;min-height:72px;}
   .role-btn:hover,.role-btn:focus-visible{border-color:var(--yellow);}
@@ -4211,13 +4225,335 @@ function readinessRows(list){
   });
   return rows;
 }
-function fullBackup(){
-  const yt = Object.assign({}, state.youtube||{}); delete yt.apiKey;   // la llave de Google no viaja en la copia
-  return { app:'AG Athlete Performance', tipo:'copia completa del entrenador', fecha:new Date().toISOString(), entrenador:{ id:view.coachId, nombre:view.myName },
-    deportistas: state.athletes.map(a=>({ id:a.id, nombre:a.name, email:a.email, deporte:a.sport, telefono:a.phone })),
-    biblioteca:{ ejercicios:state.exercises, sesiones:state.sessionTemplates, cuestionarios:state.qTemplates, carpetasEjercicios:state.exerciseFolders, carpetasSesiones:state.sessionFolders },
-    privado:{ notas:state.athleteNotes, perfiles:state.athleteProfiles, planesSemana:state.weekPlans, ajustesCarga:state.loadSettings, youtube:yt },
-    asignado:{ sesiones:state.assignments, cuestionarios:state.qAssignments } };
+/* ==================== COPIA DE SEGURIDAD: DESCARGAR Y RESTAURAR ==================== */
+// Formato del archivo. Las copias descargadas antes de existir «Restaurar» no llevan «formato»: son la versión 1
+// (misma estructura), y se aceptan igual.
+const BACKUP_FORMAT = 2;
+const BACKUP_MAX_BYTES = 20*1024*1024;
+const BACKUP_KEYS = { exercises:'exercises', sessionTemplates:'session-templates', qTemplates:'questionnaire-templates', exerciseFolders:'exercise-folders', sessionFolders:'session-folders',
+  athleteNotes:'athlete-notes', athleteProfiles:'athlete-profiles', weekPlans:'week-plans', loadSettings:'load-settings', youtube:'youtube-settings' };
+const BACKUP_KEY_LABEL = { exercises:'ejercicios', sessionTemplates:'sesiones', qTemplates:'cuestionarios', exerciseFolders:'carpetas de ejercicios', sessionFolders:'carpetas de sesiones',
+  athleteNotes:'notas', athleteProfiles:'perfiles', weekPlans:'planes de semana', loadSettings:'ajustes de carga', youtube:'ajustes de YouTube' };
+const bkIsObj = v=>v!==null && typeof v==='object' && !Array.isArray(v);
+const bkArr = v=>Array.isArray(v) ? v : [];
+const bkObj = v=>bkIsObj(v) ? v : {};
+// Lee TODO lo del entrenador directamente de la base de datos. A diferencia de loadKey/loadItems,
+// distingue «no hay datos» de «no se ha podido leer»: si falla cualquier lectura devuelve ok:false
+// con lo que falló, para no tomar un fallo de conexión por una cuenta vacía.
+async function readCoachFresh(){
+  const fails = [], raw = {};
+  const keyJobs = Object.entries(BACKUP_KEYS).map(async ([k, key])=>{
+    try{
+      const { data, error } = await sb.from('app_data').select('value').eq('coach_id', view.coachId).eq('key', key).maybeSingle();
+      if(error) throw error;
+      raw[k] = data ? data.value : null;
+    }catch(e){ console.error(e); fails.push(BACKUP_KEY_LABEL[k]); }
+  });
+  const items = { session:[], questionnaire:[] }, rowIds = new Set();
+  const itemsJob = (async()=>{
+    const PAGE = 1000;
+    try{
+      for(let from=0; ; from+=PAGE){
+        const { data, error } = await sb.from('athlete_items').select('id,kind,data').eq('coach_id', view.coachId).order('id').range(from, from+PAGE-1);
+        if(error || !Array.isArray(data)) throw error || new Error('athlete_items: respuesta vacía');
+        data.forEach(r=>{ rowIds.add(r.id); if(items[r.kind] && r.data) items[r.kind].push(r.data); });
+        if(data.length < PAGE) break;
+      }
+    }catch(e){ console.error(e); fails.push('sesiones y cuestionarios asignados'); }
+  })();
+  let athletes = null;
+  const athJob = (async()=>{
+    try{
+      const { data, error } = await sb.from('profiles').select('*').eq('role','athlete').eq('coach_id', view.coachId).order('name');
+      if(error || !Array.isArray(data)) throw error || new Error('profiles: respuesta vacía');
+      athletes = data;
+    }catch(e){ console.error(e); fails.push('lista de deportistas'); }
+  })();
+  await Promise.all([...keyJobs, itemsJob, athJob]);
+  if(fails.length) return { ok:false, fails };
+  return { ok:true, data:{
+    athletes, sessions:items.session, questionnaires:items.questionnaire, rowIds,
+    exercises:bkArr(raw.exercises), sessionTemplates:bkArr(raw.sessionTemplates), qTemplates:bkArr(raw.qTemplates),
+    exerciseFolders:bkArr(raw.exerciseFolders), sessionFolders:bkArr(raw.sessionFolders),
+    athleteNotes:bkObj(raw.athleteNotes), athleteProfiles:bkObj(raw.athleteProfiles), weekPlans:bkObj(raw.weekPlans),
+    loadSettings:bkObj(raw.loadSettings), youtube:bkObj(raw.youtube)
+  }};
+}
+function buildBackup(d){
+  const yt = Object.assign({}, d.youtube); delete yt.apiKey;   // la llave de Google no viaja en la copia
+  return { app:'AG Athlete Performance', tipo:'copia completa del entrenador', formato:BACKUP_FORMAT, fecha:new Date().toISOString(), entrenador:{ id:view.coachId, nombre:view.myName },
+    deportistas: d.athletes.map(a=>({ id:a.id, nombre:a.name, email:a.email, deporte:a.sport, telefono:a.phone })),
+    biblioteca:{ ejercicios:d.exercises, sesiones:d.sessionTemplates, cuestionarios:d.qTemplates, carpetasEjercicios:d.exerciseFolders, carpetasSesiones:d.sessionFolders },
+    privado:{ notas:d.athleteNotes, perfiles:d.athleteProfiles, planesSemana:d.weekPlans, ajustesCarga:d.loadSettings, youtube:yt },
+    asignado:{ sesiones:d.sessions, cuestionarios:d.questionnaires } };
+}
+function backupFileName(prefix){ const n = new Date(); return `${prefix}-${todayISO()}-${String(n.getHours()).padStart(2,'0')}${String(n.getMinutes()).padStart(2,'0')}.json`; }
+function failsText(fails){ return [...new Set(fails)].join(', '); }
+// Comprueba que el archivo es una copia completa, bien formada y de esta cuenta. El archivo no es
+// fiable: se revisa cada elemento antes de usarlo. Devuelve {error} (texto sin HTML) o {b, formato}.
+function parseBackup(text){
+  const DAMAGED = 'El archivo está dañado o incompleto: no se puede usar como copia.';
+  let b;
+  try{ b = JSON.parse(text); }catch(e){ return { error:'El archivo está dañado o no es una copia de la app: no se puede leer.' }; }
+  if(!bkIsObj(b) || b.app!=='AG Athlete Performance') return { error:'Este archivo no es una copia de AG Athlete Performance.' };
+  if(b.tipo==='mis datos (deportista)') return { error:'Este archivo es la copia de un deportista («Mis datos»), no la copia completa del entrenador.' };
+  if(b.tipo!=='copia completa del entrenador') return { error:'Este archivo no es una copia completa del entrenador.' };
+  const formato = b.formato===undefined ? 1 : b.formato;
+  if(!Number.isInteger(formato) || formato<1) return { error:DAMAGED };
+  if(formato>BACKUP_FORMAT) return { error:'Esta copia se hizo con una versión más nueva de la app. Recarga la página e inténtalo otra vez.' };
+  if(!bkIsObj(b.entrenador) || typeof b.entrenador.id!=='string') return { error:DAMAGED };
+  if(b.entrenador.id!==view.coachId){
+    const n = typeof b.entrenador.nombre==='string' && b.entrenador.nombre.trim() ? ` (${b.entrenador.nombre.trim().slice(0,80)})` : '';
+    return { error:`Esta copia es de otra cuenta de entrenador${n}. Solo puedes restaurar copias de tu propia cuenta.` };
+  }
+  if(typeof b.fecha!=='string' || isNaN(new Date(b.fecha))) return { error:DAMAGED };
+  const okId = v=>typeof v==='string' && v.length>0 && v.length<=200;
+  const okDate = v=>typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const optStr = v=>v==null || typeof v==='string';
+  const libItem = x=>bkIsObj(x) && okId(x.id) && typeof x.name==='string';
+  const asgItem = x=>bkIsObj(x) && okId(x.id) && okId(x.athleteId) && okDate(x.date) && optStr(x.templateName);
+  const lib = bkIsObj(b.biblioteca) ? b.biblioteca : null, priv = bkIsObj(b.privado) ? b.privado : null, asg = bkIsObj(b.asignado) ? b.asignado : null;
+  if(!lib || !priv || !asg || !Array.isArray(b.deportistas)) return { error:DAMAGED };
+  const checks = [
+    ['deportistas', b.deportistas, 'a', x=>bkIsObj(x) && okId(x.id) && optStr(x.nombre)],
+    ['ejercicios', lib.ejercicios, 'a', libItem], ['sesiones', lib.sesiones, 'a', libItem], ['cuestionarios', lib.cuestionarios, 'a', libItem],
+    ['carpetas de ejercicios', lib.carpetasEjercicios, 'a', libItem], ['carpetas de sesiones', lib.carpetasSesiones, 'a', libItem],
+    ['notas', priv.notas, 'o', v=>typeof v==='string'], ['perfiles', priv.perfiles, 'o', bkIsObj],
+    ['planes de semana', priv.planesSemana, 'o', v=>bkIsObj(v) && Object.entries(v).every(([k,w])=>okDate(k) && bkIsObj(w))],
+    ['sesiones asignadas', asg.sesiones, 'a', asgItem], ['cuestionarios asignados', asg.cuestionarios, 'a', asgItem]
+  ];
+  for(const [label, v, kind, okEl] of checks){
+    if(kind==='a' ? !Array.isArray(v) : !bkIsObj(v)) return { error:`Falta el apartado «${label}»: el archivo está incompleto o dañado.` };
+    const els = kind==='a' ? v : Object.entries(v).map(([k,x])=>okId(k) ? x : undefined);
+    if(!els.every(okEl)) return { error:`El apartado «${label}» tiene datos con un formato incorrecto. El archivo puede estar dañado.` };
+  }
+  return { b, formato };
+}
+const bkNorm = s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const RESTORE_SECTIONS = [
+  ['ejercicios','Ejercicios'], ['sesiones','Sesiones (plantillas)'], ['cuestionarios','Cuestionarios (plantillas)'], ['carpetas','Carpetas'],
+  ['notas','Notas de deportistas'], ['perfiles','Perfiles de deportistas'], ['planes','Planes de semana'], ['asignaciones','Asignaciones (sesiones y cuestionarios de cada día)']
+];
+// Compara la copia con lo que hay ahora y decide, elemento a elemento, qué falta.
+// Algo «ya existe» si tiene el mismo identificador o, si lo borraste y lo volviste a crear igual,
+// el mismo nombre (biblioteca) o el mismo deportista + día + nombre (asignaciones).
+function restorePlan(b, cur){
+  const team = new Map(cur.athletes.map(a=>[a.id, a]));
+  const backNames = new Map(b.deportistas.map(d=>[d.id, d.nombre]));
+  const omitted = new Map();
+  const omit = id=>{ if(!omitted.has(id)) omitted.set(id, backNames.get(id) || ''); };
+  const libCmp = (bList, cList, skip)=>{
+    const ids = new Set(cList.map(x=>x && x.id)), byName = new Map();
+    cList.forEach(x=>{ if(x && typeof x.name==='string' && !byName.has(bkNorm(x.name))) byName.set(bkNorm(x.name), x.id); });
+    const add = [], seen = new Set(); let exist = 0, fixed = 0; const map = new Map();
+    bList.forEach(x=>{
+      if(seen.has(x.id)) return; seen.add(x.id);
+      if(skip && skip(x)){ fixed++; return; }
+      if(ids.has(x.id)){ exist++; map.set(x.id, x.id); return; }
+      const same = byName.get(bkNorm(x.name));
+      if(same!==undefined){ exist++; map.set(x.id, same); return; }
+      add.push(x);
+    });
+    return { add, exist, omit:0, fixed, map };
+  };
+  const p = {};
+  p.ejercicios = libCmp(b.biblioteca.ejercicios, cur.exercises);
+  p.sesiones = libCmp(b.biblioteca.sesiones, cur.sessionTemplates);
+  p.cuestionarios = libCmp(b.biblioteca.cuestionarios, cur.qTemplates, x=>x.type==='readiness' || x.id==='readiness');
+  const fe = libCmp(b.biblioteca.carpetasEjercicios, cur.exerciseFolders), fs = libCmp(b.biblioteca.carpetasSesiones, cur.sessionFolders);
+  p.carpetas = { add:[...fe.add, ...fs.add], exist:fe.exist+fs.exist, omit:0, ex:fe, ss:fs };
+  const perAthlete = (obj, has)=>{
+    const add = []; let exist = 0, om = 0;
+    Object.entries(obj).forEach(([id, v])=>{
+      if(!team.has(id)){ omit(id); om++; return; }
+      if(has(id)){ exist++; return; }
+      add.push([id, v]);
+    });
+    return { add, exist, omit:om };
+  };
+  p.notas = perAthlete(Object.fromEntries(Object.entries(b.privado.notas).filter(([,t])=>t.trim())), id=>typeof cur.athleteNotes[id]==='string' && cur.athleteNotes[id].trim()!=='');
+  p.perfiles = perAthlete(Object.fromEntries(Object.entries(b.privado.perfiles).filter(([,v])=>Object.keys(v).length)), id=>bkIsObj(cur.athleteProfiles[id]) && Object.keys(cur.athleteProfiles[id]).length>0);
+  const planes = { add:[], exist:0, omit:0 };
+  Object.entries(b.privado.planesSemana).forEach(([id, weeks])=>{
+    Object.entries(weeks).forEach(([mon, w])=>{
+      if(!team.has(id)){ omit(id); planes.omit++; return; }
+      if(bkIsObj(cur.weekPlans[id]) && cur.weekPlans[id][mon]!==undefined){ planes.exist++; return; }
+      planes.add.push([id, mon, w]);
+    });
+  });
+  p.planes = planes;
+  const asgKey = x=>x.athleteId+'|'+x.date+'|'+bkNorm(x.templateName);
+  const asg = { add:[], exist:0, omit:0 };
+  const curIds = new Set([...cur.rowIds, ...cur.sessions.map(x=>x.id), ...cur.questionnaires.map(x=>x.id)]);
+  [['session', b.asignado.sesiones, cur.sessions], ['questionnaire', b.asignado.cuestionarios, cur.questionnaires]].forEach(([kind, list, curList])=>{
+    const keys = new Set(curList.map(asgKey)), seen = new Set();
+    list.forEach(x=>{
+      if(seen.has(x.id)) return; seen.add(x.id);
+      if(!team.has(x.athleteId)){ omit(x.athleteId); asg.omit++; return; }
+      if(curIds.has(x.id) || keys.has(asgKey(x))){ asg.exist++; return; }
+      asg.add.push({ kind, item:x });
+    });
+  });
+  p.asignaciones = asg;
+  p.omitted = omitted; p.team = team;
+  return p;
+}
+// Escribe solo lo que falta, apartado por apartado. Cada apartado de la biblioteca o privado se guarda
+// de una vez (o entero o nada); las asignaciones se insertan como filas nuevas (nunca se actualiza una
+// fila que ya existe, así que lo registrado por los deportistas no se toca).
+async function applyRestore(p, cur, sel){
+  const res = [];
+  const saveK = async (sec, label, key, value, n)=>{ const ok = !!(await saveKey(key, value, true)); res.push({ sec, label, ok, n, saved: ok?n:0 }); return ok; };
+  // Carpetas primero: los ejercicios y sesiones recuperados se colocan en su carpeta solo si esta existe
+  let folderOk = { ex:false, ss:false };
+  if(sel.has('carpetas')){
+    if(p.carpetas.ex.add.length) folderOk.ex = await saveK('carpetas', 'Carpetas de ejercicios', 'exercise-folders', cur.exerciseFolders.concat(p.carpetas.ex.add), p.carpetas.ex.add.length);
+    if(p.carpetas.ss.add.length) folderOk.ss = await saveK('carpetas', 'Carpetas de sesiones', 'session-folders', cur.sessionFolders.concat(p.carpetas.ss.add), p.carpetas.ss.add.length);
+  }
+  const folderFix = (x, cmp, curList, okNew)=>{
+    if(!('folderId' in x) || !x.folderId) return x;
+    const curIds = new Set(curList.map(f=>f && f.id));
+    let fid = null;
+    if(curIds.has(x.folderId)) fid = x.folderId;
+    else if(cmp.map.has(x.folderId)) fid = cmp.map.get(x.folderId);
+    else if(okNew && cmp.add.some(f=>f.id===x.folderId)) fid = x.folderId;
+    return fid===x.folderId ? x : Object.assign({}, x, { folderId:fid });
+  };
+  if(sel.has('ejercicios') && p.ejercicios.add.length)
+    await saveK('ejercicios', 'Ejercicios', 'exercises', cur.exercises.concat(p.ejercicios.add.map(x=>folderFix(x, p.carpetas.ex, cur.exerciseFolders, folderOk.ex))), p.ejercicios.add.length);
+  if(sel.has('sesiones') && p.sesiones.add.length)
+    await saveK('sesiones', 'Sesiones (plantillas)', 'session-templates', cur.sessionTemplates.concat(p.sesiones.add.map(x=>folderFix(x, p.carpetas.ss, cur.sessionFolders, folderOk.ss))), p.sesiones.add.length);
+  if(sel.has('cuestionarios') && p.cuestionarios.add.length)
+    await saveK('cuestionarios', 'Cuestionarios (plantillas)', 'questionnaire-templates', cur.qTemplates.concat(p.cuestionarios.add), p.cuestionarios.add.length);
+  if(sel.has('notas') && p.notas.add.length){
+    const v = Object.assign({}, cur.athleteNotes); p.notas.add.forEach(([id,t])=>{ v[id] = t; });
+    await saveK('notas', 'Notas de deportistas', 'athlete-notes', v, p.notas.add.length);
+  }
+  if(sel.has('perfiles') && p.perfiles.add.length){
+    const v = Object.assign({}, cur.athleteProfiles); p.perfiles.add.forEach(([id,pr])=>{ v[id] = pr; });
+    await saveK('perfiles', 'Perfiles de deportistas', 'athlete-profiles', v, p.perfiles.add.length);
+  }
+  if(sel.has('planes') && p.planes.add.length){
+    const v = JSON.parse(JSON.stringify(cur.weekPlans));
+    p.planes.add.forEach(([id, mon, w])=>{ if(!bkIsObj(v[id])) v[id] = {}; v[id][mon] = w; });
+    await saveK('planes', 'Planes de semana', 'week-plans', v, p.planes.add.length);
+  }
+  if(sel.has('asignaciones') && p.asignaciones.add.length){
+    const rows = p.asignaciones.add.map(({kind, item})=>({ id:item.id, coach_id:view.coachId, athlete_id:item.athleteId, kind, data:item }));
+    let saved = 0, already = 0, failed = 0;
+    const ins = async list=>{ try{ const { error } = await sb.from('athlete_items').insert(list); return error ? error : null; }catch(e){ return e; } };
+    for(let i=0; i<rows.length; i+=50){
+      const chunk = rows.slice(i, i+50);
+      if(!(await ins(chunk))){ saved += chunk.length; continue; }
+      // Si falla el grupo, fila a fila: así se guarda lo que se pueda y se sabe exactamente qué falta
+      for(const r of chunk){
+        const err = await ins([r]);
+        if(!err) saved++;
+        else if(err.code==='23505') already++;   // ya existía (otra restauración a la vez): no se duplica
+        else failed++;
+      }
+    }
+    res.push({ sec:'asignaciones', label:'Asignaciones', ok:failed===0, n:rows.length, saved, already, failed });
+  }
+  return res;
+}
+function restoreSummaryHtml(b, formato, p){
+  const fecha = new Date(b.fecha).toLocaleString('es-ES', { day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  const dLong = iso=>new Date(iso+'T00:00:00').toLocaleDateString('es-ES', { day:'2-digit', month:'short', year:'numeric' });
+  const athName = id=>{ const a = p.team.get(id); return a ? a.name : '—'; };
+  const lists = {
+    ejercicios: p.ejercicios.add.map(x=>x.name), sesiones: p.sesiones.add.map(x=>x.name), cuestionarios: p.cuestionarios.add.map(x=>x.name),
+    carpetas: p.carpetas.add.map(x=>x.name), notas: p.notas.add.map(([id])=>athName(id)), perfiles: p.perfiles.add.map(([id])=>athName(id)),
+    planes: p.planes.add.map(([id, mon])=>`${athName(id)} · semana del ${dLong(mon)}`),
+    asignaciones: [...p.asignaciones.add].sort((x,y)=>x.item.date.localeCompare(y.item.date)).map(({kind, item})=>`${dLong(item.date)} · ${athName(item.athleteId)} · ${kind==='session'?'Sesión':'Cuestionario'}: ${item.templateName||'(sin nombre)'}`)
+  };
+  const total = RESTORE_SECTIONS.reduce((s,[k])=>s+p[k].add.length, 0);
+  const rows = RESTORE_SECTIONS.map(([k, label])=>{
+    const s = p[k], n = s.add.length;
+    const parts = [`<b class="${n?'rs-add':''}">${n} ${n===1?'falta':'faltan'}</b>`, `${s.exist} ya ${s.exist===1?'existe':'existen'}`];
+    if(s.omit) parts.push(`${s.omit} ${s.omit===1?'omitido':'omitidos'}`);
+    return `<div class="rs-row ${n?'':'is-empty'}">
+      <label class="rs-check"><input type="checkbox" data-sec="${k}" ${n?'checked':'disabled'}><span>${label}</span></label>
+      <div class="rs-counts">${parts.join(' · ')}</div>
+      ${n ? `<details class="rs-list"><summary>Ver ${n===1?'el que se recuperaría':`los ${n} que se recuperarían`}</summary><ul>${lists[k].map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+    </div>`;
+  }).join('');
+  const om = [...p.omitted.values()];
+  return `
+    <p>Copia del <b>${esc(fecha)}</b>${formato===1?' <span class="meta">(formato antiguo, también vale)</span>':''}.</p>
+    <p class="meta" style="margin:6px 0 10px;">Restaurar <b>solo añade lo que falta</b>. No borra ni cambia nada de lo que tienes ahora: el RPE, los minutos, los comentarios y las respuestas de tus deportistas se quedan como están. Los ajustes de carga y el canal de YouTube no se tocan.</p>
+    ${total ? `<div class="rs-warn">⚠ Si después de esta copia <b>borraste algo a propósito</b> (una sesión de un día, un ejercicio…), volverá a aparecer. Despliega cada apartado para ver qué volvería.</div>` : ''}
+    <div class="rs-table">${rows}</div>
+    ${om.length ? `<p class="meta" style="margin-top:10px;"><b>Omitidos</b> (ya no están en tu equipo, no se recupera nada suyo): ${om.map(n=>esc(n||'deportista sin nombre')).join(', ')}.</p>` : ''}
+    ${p.cuestionarios.fixed ? `<p class="meta" style="margin-top:6px;">El cuestionario fijo «Wellness diario (readiness)» no se restaura: siempre está.</p>` : ''}
+    ${total ? `<p class="meta" style="margin-top:10px;">Al confirmar, primero se descarga una copia de cómo está todo ahora, por si quieres volver atrás.</p>
+      <div class="modal-actions"><button class="btn" id="cancelBtn">Cancelar</button><button class="btn btn-primary" id="restoreGo">Descargar copia de ahora y restaurar</button></div>`
+    : `<div class="rs-ok">✓ Todo lo de esta copia ya está en tu cuenta. No hay nada que recuperar.</div>
+      <div class="modal-actions"><button class="btn btn-primary" id="cancelBtn">Cerrar</button></div>`}`;
+}
+function restoreMessage(title, text){
+  openModal(esc(title), `<p>${esc(text)}</p><p class="meta" style="margin-top:8px;">No se ha cambiado nada.</p><div class="modal-actions"><button class="btn btn-primary" id="cancelBtn">Entendido</button></div>`,
+    body=>body.querySelector('#cancelBtn').addEventListener('click', closeModal));
+}
+async function restoreFlow(file){
+  if(view.role!=='coach') return;
+  if(!file) return;
+  if(file.size > BACKUP_MAX_BYTES){ restoreMessage('No se puede restaurar', 'El archivo es demasiado grande (más de 20 MB) para ser una copia de la app.'); return; }
+  let text;
+  try{ text = await file.text(); }catch(e){ restoreMessage('No se puede restaurar', 'No he podido abrir el archivo.'); return; }
+  const parsed = parseBackup(text);
+  if(parsed.error){ restoreMessage('No se puede restaurar', parsed.error); return; }
+  const { b, formato } = parsed;
+  openModal('Restaurar copia', `<p class="meta">Comprobando lo que tienes ahora en la app…</p>`);
+  const fresh = await readCoachFresh();
+  if(!fresh.ok){ restoreMessage('No se puede restaurar ahora', `No he podido leer de la base de datos: ${failsText(fresh.fails)}. Por seguridad no se restaura nada: sin esos datos no puedo saber qué falta. Revisa tu conexión e inténtalo otra vez.`); return; }
+  const plan = restorePlan(b, fresh.data);
+  openModal('Restaurar copia', restoreSummaryHtml(b, formato, plan), body=>{
+    body.querySelector('#cancelBtn').addEventListener('click', closeModal);
+    const go = body.querySelector('#restoreGo'); if(!go) return;
+    const boxes = [...body.querySelectorAll('[data-sec]:not(:disabled)')];
+    boxes.forEach(c=>c.addEventListener('change', ()=>{ go.disabled = !boxes.some(x=>x.checked); }));
+    go.addEventListener('click', async ()=>{
+      const sel = new Set(boxes.filter(x=>x.checked).map(x=>x.getAttribute('data-sec')));
+      if(!sel.size) return;
+      go.disabled = true; go.textContent = 'Restaurando…'; body.querySelector('#cancelBtn').disabled = true;
+      // Se vuelve a leer justo antes de guardar: algún deportista puede haber registrado algo mientras tanto
+      const now = await readCoachFresh();
+      if(!now.ok){ restoreMessage('No se ha restaurado', `Justo antes de guardar no he podido leer: ${failsText(now.fails)}. Revisa tu conexión e inténtalo otra vez.`); return; }
+      const before = JSON.stringify(buildBackup(now.data), null, 1), beforeName = backupFileName('athlete-performance-antes-de-restaurar');
+      downloadFile(beforeName, before, 'application/json');
+      const p2 = restorePlan(b, now.data);
+      const res = await applyRestore(p2, now.data, sel);
+      await loadAll(); render();
+      restoreResult(res, p2, sel, before, beforeName);
+    });
+  });
+}
+function restoreResult(res, p, sel, before, beforeName){
+  const failed = res.filter(r=>!r.ok);
+  const lines = res.map(r=>{
+    if(r.sec==='asignaciones'){
+      const bits = [];
+      if(r.saved) bits.push(`${r.saved} recuperadas`);
+      if(r.already) bits.push(`${r.already} ya estaban`);
+      if(r.failed) bits.push(`<b>${r.failed} sin guardar</b>`);
+      return `<li class="${r.ok?'rs-ok-li':'rs-fail-li'}">${r.ok?'✓':'✗'} ${esc(r.label)}: ${bits.join(' · ')}</li>`;
+    }
+    return r.ok ? `<li class="rs-ok-li">✓ ${esc(r.label)}: ${r.n} ${r.n===1?'recuperado':'recuperados'}</li>`
+      : `<li class="rs-fail-li">✗ ${esc(r.label)}: <b>no se ha podido guardar</b> (${r.n} sin recuperar)</li>`;
+  }).join('');
+  const notChosen = RESTORE_SECTIONS.filter(([k])=>!sel.has(k) && p[k].add.length).map(([,l])=>`${l} (${p[k].add.length})`);
+  const nothing = !res.length;
+  openModal(failed.length ? 'Restauración incompleta' : 'Copia restaurada', `
+    ${failed.length ? `<div class="rs-warn">⚠ Ha fallado la conexión a mitad. Lo marcado con ✓ está guardado; lo marcado con ✗ no. Puedes volver a restaurar la misma copia sin peligro: solo añadirá lo que siga faltando, sin duplicar nada.</div>` : ''}
+    ${nothing ? `<p>No quedaba nada por recuperar: mientras tanto ya estaba todo en tu cuenta.</p>` : `<ul class="rs-result">${lines}</ul>`}
+    ${notChosen.length ? `<p class="meta" style="margin-top:8px;">No has marcado (no se ha recuperado): ${esc(notChosen.join(', '))}.</p>` : ''}
+    <p class="meta" style="margin-top:8px;">Lo que ya tenías no se ha tocado. Antes de empezar se descargó una copia de cómo estaba todo («${esc(beforeName)}»).</p>
+    <div class="modal-actions"><button class="btn" id="againDl">⬇ Descargar otra vez esa copia</button><button class="btn btn-primary" id="cancelBtn">Cerrar</button></div>
+  `, body=>{
+    body.querySelector('#cancelBtn').addEventListener('click', closeModal);
+    body.querySelector('#againDl').addEventListener('click', ()=>downloadFile(beforeName, before, 'application/json'));
+  });
 }
 function myDataExport(){
   return { app:'AG Athlete Performance', tipo:'mis datos (deportista)', fecha:new Date().toISOString(), deportista:{ id:view.athleteId, nombre:view.myName },
@@ -4231,6 +4567,11 @@ function dataCardHtml(){
         <button class="btn btn-sm" data-dl="sessions">⬇ Sesiones <small>(Excel)</small></button>
         <button class="btn btn-sm" data-dl="readiness">⬇ Wellness / readiness <small>(Excel)</small></button>
       </div>
+      <div class="dl-grid" style="margin-top:8px;">
+        <button class="btn btn-sm" id="restoreBtn">⬆ Restaurar copia <small>(desde un archivo .json)</small></button>
+        <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      </div>
+      <p class="meta" style="font-size:11.5px;margin-top:6px;">Restaurar solo añade lo que falta ahora; no borra ni cambia nada de lo que tienes. Antes te enseña un resumen.</p>
       <p class="meta" style="font-size:11.5px;margin-top:8px;">La copia completa no incluye tu llave de Google ni contraseñas. Guárdala en un sitio privado: lleva datos de salud de tus deportistas.</p>
     </div>`;
   return `<div class="card settings-card">
@@ -4246,12 +4587,31 @@ function wireDataCard(main){
     const k = b.getAttribute('data-dl'), d = stamp();
     const mine = view.role==='athlete';
     const ses = mine ? state.assignments.filter(a=>a.athleteId===view.athleteId) : state.assignments;
-    if(k==='backup') downloadFile(`athlete-performance-copia-${d}.json`, JSON.stringify(fullBackup(), null, 1), 'application/json');
+    if(k==='backup'){ downloadFullBackup(b); return; }
     if(k==='mine') downloadFile(`mis-datos-${d}.json`, JSON.stringify(myDataExport(), null, 1), 'application/json');
     if(k==='sessions') downloadFile(`${mine?'mis-sesiones':'sesiones'}-${d}.csv`, toCSV(sessionsRows(ses)), 'text/csv;charset=utf-8');
     if(k==='readiness') downloadFile(`readiness-${d}.csv`, toCSV(readinessRows(state.qAssignments)), 'text/csv;charset=utf-8');
     toast('Descarga preparada.');
   }));
+  const rb = main.querySelector('#restoreBtn'), rf = main.querySelector('#restoreFile');
+  if(rb && rf){
+    rb.addEventListener('click', ()=>{ rf.value = ''; rf.click(); });
+    rf.addEventListener('change', ()=>restoreFlow(rf.files && rf.files[0]));
+  }
+}
+// La copia completa se hace con datos recién leídos de la base de datos. Si alguna lectura falla,
+// no se descarga nada (antes podía salir una copia incompleta sin avisar).
+async function downloadFullBackup(btn){
+  const label = btn.innerHTML; btn.disabled = true; btn.textContent = 'Preparando copia…';
+  const fresh = await readCoachFresh();
+  btn.disabled = false; btn.innerHTML = label;
+  if(!fresh.ok){
+    openModal('No se ha descargado la copia', `<p>No he podido leer de la base de datos: ${esc(failsText(fresh.fails))}.</p><p class="meta" style="margin-top:8px;">Para no darte una copia incompleta, no se ha descargado nada. Revisa tu conexión e inténtalo otra vez.</p><div class="modal-actions"><button class="btn btn-primary" id="cancelBtn">Entendido</button></div>`,
+      body=>body.querySelector('#cancelBtn').addEventListener('click', closeModal));
+    return;
+  }
+  downloadFile(`athlete-performance-copia-${todayISO()}.json`, JSON.stringify(buildBackup(fresh.data), null, 1), 'application/json');
+  toast('Copia completa descargada.');
 }
 function showPrivacy(){ openModal('Política de privacidad', `<div class="privacy-text">${PRIVACY_HTML}</div><div class="modal-actions"><button class="btn btn-primary" id="cancelBtn">Entendido</button></div>`, body=>{ body.querySelector('#cancelBtn').addEventListener('click', closeModal); }); }
 function deleteAccountFlow(){

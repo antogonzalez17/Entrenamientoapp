@@ -21,3 +21,30 @@ compartido») y el sistema de carga en
   privacidad sin revisión legal, registro de entrenadores abierto con
   `?invite=coach`, estructura inicial de Supabase fuera del repo y
   borrado de cuenta solo para deportistas.
+
+## 2026-12-24 — Restaurar una copia de seguridad
+
+- Antonio pide poder recuperar la copia completa (.json) desde Opciones →
+  «Tus datos», solo para el entrenador.
+- Criterio: restaurar **solo añade lo que falta**; nunca borra ni
+  sobrescribe nada de lo que hay (sobre todo RPE, minutos, comentarios y
+  respuestas de los deportistas). Restaurar dos veces no duplica.
+- Decisiones de Antonio sobre las dudas planteadas:
+  1. Lo que se borró a propósito después de la copia vuelve si se
+     restaura: se avisa en el resumen y cada apartado se puede desplegar
+     para ver qué volvería (no se eligen elementos sueltos, solo apartados).
+  2. «Ya existe» también si se recreó igual: mismo nombre en biblioteca y
+     carpetas; mismo deportista + día + nombre en asignaciones.
+  3. Notas y perfiles se tratan enteros: solo se recuperan si el
+     deportista no tiene nada ahora (no se mezclan). Los planes de semana
+     sí se recuperan semana a semana.
+- No se recupera nada de deportistas que ya no están en el equipo
+  (aparecen como omitidos). Los ajustes de carga y el canal de YouTube no
+  se tocan; la llave de Google sigue sin ir en la copia.
+- Antes de restaurar se descarga sola una copia del estado actual.
+- La descarga de la copia pasa a leer todo de la base de datos en ese
+  momento; si falla alguna lectura, no descarga (antes podía salir
+  incompleta sin avisar). El archivo lleva `formato: 2`; las copias
+  anteriores (sin número) se aceptan.
+- Fuera de este cambio: copias automáticas, recrear cuentas borradas.
+  No hace falta tocar Supabase.
