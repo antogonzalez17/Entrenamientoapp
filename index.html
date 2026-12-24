@@ -532,7 +532,7 @@
   .ex-thumb{width:34px;height:34px;border-radius:2px;object-fit:cover;flex:none;background:var(--bg-input);}
   .ex-thumb-placeholder{width:34px;height:34px;border-radius:2px;flex:none;background:var(--bg-input);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--chalk-faint);}
   .ex-search-wrap{position:relative;}
-  .ex-dropdown{position:absolute;top:100%;left:0;right:0;background:var(--bg-panel);border:1px solid var(--line-strong);border-radius:var(--radius);max-height:220px;overflow:auto;z-index:20;margin-top:2px;}
+  .ex-dropdown{position:absolute;top:100%;left:0;right:0;background:var(--bg-panel);border:1px solid var(--line-strong);border-radius:var(--radius);max-height:340px;overflow:auto;z-index:20;margin-top:2px;box-shadow:0 14px 40px rgba(0,0,0,.45);}
   .ex-dropdown-item{display:flex;gap:8px;align-items:center;padding:7px 9px;cursor:pointer;border-bottom:1px solid var(--line);}
   .ex-dropdown-item:last-child{border-bottom:none;}
   .ex-dropdown-item:hover{background:var(--bg-panel-2);}
@@ -543,8 +543,25 @@
   .block-editor{border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:14px;background:var(--bg-panel-2);}
   .block-editor-head{display:flex;gap:8px;margin-bottom:10px;}
   .block-editor-head input{flex:1;font-weight:600;}
-  .ex-row{display:grid;grid-template-columns:1.3fr .55fr .55fr .7fr .7fr 1fr 1fr auto;gap:6px;align-items:start;margin-bottom:6px;}
-  @media(max-width:760px){.ex-row{grid-template-columns:1fr 1fr;}}
+  .ex-row{display:grid;grid-template-columns:1.6fr .5fr .55fr .7fr .75fr 1.1fr auto;gap:6px;align-items:start;margin-bottom:6px;}
+  .ex-row-head{font-size:11px;color:var(--chalk-dim);margin-bottom:4px;}
+  .exf{display:block;margin:0;} .exf > span{display:none;}
+  .ex-row-thumb{flex:none;width:52px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--bg-input);display:flex;align-items:center;justify-content:center;margin-right:6px;}
+  .ex-row-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .ex-row-thumb i{font-style:normal;font-size:12px;color:var(--chalk-dim);} .ex-row-thumb i.none{opacity:.5;}
+  .exdd-folders{display:flex;gap:6px;overflow-x:auto;padding:8px;border-bottom:1px solid var(--line);scrollbar-width:none;}
+  .exdd-chip{flex:none;font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line-strong);background:var(--bg-panel-2);color:var(--chalk-dim);cursor:pointer;white-space:nowrap;}
+  .exdd-chip.on{background:var(--yellow);border-color:var(--yellow);color:#FFFFFF;}
+  .exdd-count{font-size:11px;color:var(--chalk-faint);padding:6px 9px;border-bottom:1px solid var(--line);}
+  @media(max-width:760px){
+    .ex-row{grid-template-columns:repeat(4,1fr) auto;gap:6px 6px;padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:4px;}
+    .ex-row-head{display:none;}
+    .exf > span{display:block;font-size:10.5px;color:var(--chalk-dim);margin:0 0 2px 2px;}
+    .exf-notes{grid-column:1 / 5;}
+    .ex-row-actions{align-self:end;}
+    .ex-row input, .ex-row select{padding:8px 7px;font-size:14px;}
+    .ex-row select{padding-right:2px;}
+  }
   .ex-row input, .ex-row select{padding:6px 8px;font-size:12.5px;}
   .ss-head select{width:auto;padding:5px 8px;font-size:12.5px;}
   .ex-row input:disabled{opacity:.7;cursor:not-allowed;}
@@ -561,6 +578,15 @@
     .sel-bar .btn{padding:9px 12px;}
   }
   .modal:has(#blocksContainer){max-width:1080px;width:calc(100% - 32px);}
+  @media(max-width:700px){
+    .modal-backdrop{padding:0 !important;align-items:stretch;}
+    .modal, .modal:has(#blocksContainer){max-width:none;width:100%;min-height:100%;border-radius:0 !important;border:0;padding:16px 12px calc(110px + env(safe-area-inset-bottom));box-shadow:none;}
+    .modal > h3{padding-right:48px;}
+    .modal-close{position:fixed;top:10px;right:10px;z-index:80;width:40px;height:40px;border-radius:50%;background:var(--bg-panel-2);border:1px solid var(--line-strong);font-size:22px;}
+    .modal .block-editor{padding:10px 8px;}
+    .modal .ss-box{padding:8px 6px;}
+    .modal .ss-head{gap:8px;}
+  }
   .ss-box{border:1px solid var(--yellow);border-left:4px solid var(--yellow);border-radius:var(--radius);padding:10px;margin-bottom:10px;background:rgba(226,0,26,0.06);}
   .ss-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:12.5px;}
   .ss-head strong{color:var(--yellow);font-size:13px;}
@@ -882,7 +908,7 @@ function restSelectHtml(value, attrs){
   const v = (value||'').trim();
   // Si había un descanso escrito a mano que no está en la lista, se conserva como opción
   const extra = v && !REST_OPTIONS.includes(v) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : '';
-  return `<select ${attrs}><option value="">descanso</option>${extra}${REST_OPTIONS.map(o=>`<option value="${o}" ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
+  return `<select ${attrs}><option value="">—</option>${extra}${REST_OPTIONS.map(o=>`<option value="${o}" ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
 }
 // Entrar / salir de una superserie: al salir recupera las series que tenía antes
 function joinSuperset(e, ssId){ if(!e.supersetId && e.prevSets===undefined) e.prevSets = e.sets; e.supersetId = ssId; delete e.setsCustom; }
@@ -3049,8 +3075,8 @@ function sessionForm(id, onSaved, opts){
             <input type="text" class="block-name-input" placeholder="Nombre del bloque (p. ej. Calentamiento, Bloque A...)" value="${esc(blk.name)}">
             <button class="btn btn-ghost btn-sm" type="button" data-rmblock="${blk.id}">Eliminar bloque</button>
           </div>
-          <div class="ex-row" style="font-size:11px;color:var(--chalk-dim);margin-bottom:4px;">
-            <span>Ejercicio</span><span>Series</span><span>Reps</span><span>Carga</span><span>Descanso</span><span>Vídeo</span><span>Notas</span><span></span>
+          <div class="ex-row ex-row-head">
+            <span>Ejercicio</span><span>Series</span><span>Reps</span><span>Carga</span><span>Descanso</span><span>Notas</span><span></span>
           </div>
           <div class="ex-rows" data-exrows="${blk.id}"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -3095,15 +3121,15 @@ function sessionForm(id, onSaved, opts){
           <div class="ex-search-wrap">
             <input type="checkbox" class="ex-select" data-selex="${ex.id}" ${selected.has(ex.id)?'checked':''} title="Marcar para agrupar en superserie" aria-label="Marcar ejercicio">
             ${label ? `<span class="ss-tag">${label}</span>` : ''}
-            <input type="text" class="ex-search-input" value="${esc(ex.exerciseName)}" placeholder="Buscar ejercicio…" autocomplete="off">
+            <span class="ex-row-thumb">${exRowThumb(ex)}</span>
+            <input type="text" class="ex-search-input" value="${esc(ex.exerciseName)}" placeholder="🔍 Buscar ejercicio…" autocomplete="off">
             <div class="ex-dropdown" hidden></div>
           </div>
-          <input type="text" placeholder="series" value="${esc(ex.sets)}" data-f="sets" ${ex.supersetId?'title="Se rellena con las rondas de la superserie; puedes cambiarlo"':''}>
-          <input type="text" placeholder="reps" value="${esc(ex.reps)}" data-f="reps">
-          <input type="text" placeholder="carga" value="${esc(ex.load)}" data-f="load">
-          ${restSelectHtml(ex.rest, 'data-f="rest" aria-label="Descanso"')}
-          <input type="text" placeholder="enlace vídeo" value="${esc(ex.videoUrl)}" data-f="videoUrl">
-          <input type="text" placeholder="notas" value="${esc(ex.notes)}" data-f="notes">
+          <label class="exf"><span>Series</span><input type="text" placeholder="—" value="${esc(ex.sets)}" data-f="sets" ${ex.supersetId?'title="Se rellena con las rondas de la superserie; puedes cambiarlo"':''}></label>
+          <label class="exf"><span>Reps</span><input type="text" placeholder="—" value="${esc(ex.reps)}" data-f="reps"></label>
+          <label class="exf"><span>Carga</span><input type="text" placeholder="—" value="${esc(ex.load)}" data-f="load"></label>
+          <label class="exf"><span>Descanso</span>${restSelectHtml(ex.rest, 'data-f="rest" aria-label="Descanso"')}</label>
+          <label class="exf exf-notes"><span>Notas</span><input type="text" placeholder="notas" value="${esc(ex.notes)}" data-f="notes"></label>
           <div class="ex-row-actions">
             <button class="btn btn-ghost btn-sm" type="button" data-rmex="${ex.id}" title="Eliminar ejercicio">✕</button>
           </div>
@@ -3233,48 +3259,60 @@ function sessionForm(id, onSaved, opts){
         wireExerciseSearch(row, ex);
       });
     }
+    function exRowThumb(ex){
+      const th = ex.videoUrl ? thumbUrl(ex) : null;
+      return th ? `<img src="${th}" alt="" loading="lazy">` : (ex.videoUrl ? '<i>▶</i>' : '<i class="none">🏋</i>');
+    }
+    // Carpeta elegida en el buscador de ejercicios (la misma para todas las filas)
+    let pickFolder = 'all';
     function wireExerciseSearch(row, ex){
       const input = row.querySelector('.ex-search-input');
       const dd = row.querySelector('.ex-dropdown');
+      const norm = t=>(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
       function showResults(q){
-        const query = q.trim().toLowerCase();
-        const matches = !query
-          ? state.exercises.slice(0,8)
-          : state.exercises.filter(libEx =>
-              libEx.name.toLowerCase().includes(query) ||
-              (libEx.categories||[]).some(c=>c.toLowerCase().includes(query))
-            ).slice(0,8);
-        if(!matches.length){
-          dd.innerHTML = '<div class="ex-dropdown-item" style="cursor:default;">Sin coincidencias en tu biblioteca</div>';
-          dd.hidden = false; return;
-        }
-        dd.innerHTML = matches.map(libEx=>{
-          const thumb = thumbUrl(libEx);
-          const img = thumb ? `<img class="ex-thumb" src="${thumb}" alt="">` : `<div class="ex-thumb-placeholder">▶</div>`;
-          const tags = (libEx.categories||[]).slice(0,3).join(' · ');
-          return `<div class="ex-dropdown-item" data-pick="${libEx.id}">
-            ${img}
-            <div><div class="ex-dd-name">${esc(libEx.name)}</div>${tags?`<div class="ex-dd-tags">${esc(tags)}</div>`:''}</div>
-          </div>`;
+        const words = norm(q).split(/\s+/).filter(Boolean);
+        const inFolder = e=>pickFolder==='all' || (pickFolder==='none' ? !e.folderId : e.folderId===pickFolder);
+        const score = pool=>pool.map(e=>{
+          const n = norm(e.name), tags = (e.categories||[]).map(norm);
+          if(!words.length) return {e, sc:0};
+          // Cada palabra tiene que estar en el nombre o en una etiqueta
+          if(!words.every(w=>n.includes(w) || tags.some(t=>t.includes(w)))) return null;
+          const sc = (n.startsWith(words[0]) ? 0 : n.split(/[\s\-–(]+/).some(x=>x.startsWith(words[0])) ? 1 : words.every(w=>n.includes(w)) ? 2 : 3);
+          return {e, sc};
+        }).filter(Boolean).sort((a,b)=>a.sc-b.sc || a.e.name.localeCompare(b.e.name,'es',{sensitivity:'base'}));
+        let scored = score(state.exercises.filter(inFolder)), fellBack = false;
+        // Si en la carpeta elegida no hay nada con ese texto, se busca en todas
+        if(!scored.length && words.length && pickFolder!=='all'){ scored = score(state.exercises); fellBack = scored.length>0; }
+        const folders = state.exerciseFolders||[];
+        const chip = (id,label)=>`<button type="button" class="exdd-chip ${pickFolder===id?'on':''}" data-pf="${id}">${label}</button>`;
+        const head = folders.length ? `<div class="exdd-folders">${chip('all','Todas')}${folders.map(f=>chip(f.id,'📁 '+esc(f.name))).join('')}${chip('none','Sin carpeta')}</div>` : '';
+        const items = scored.slice(0,40).map(({e})=>{
+          const thumb = thumbUrl(e);
+          const img = thumb ? `<img class="ex-thumb" src="${thumb}" alt="" loading="lazy">` : `<div class="ex-thumb-placeholder">▶</div>`;
+          const tags = (e.categories||[]).slice(0,4).join(' · ');
+          return `<div class="ex-dropdown-item" data-pick="${e.id}">${img}
+            <div><div class="ex-dd-name">${esc(e.name)}</div>${tags?`<div class="ex-dd-tags">${esc(tags)}</div>`:''}</div></div>`;
         }).join('');
+        const count = `<div class="exdd-count">${fellBack ? 'En esa carpeta no hay coincidencias; te enseño las de todas · ' : ''}${scored.length ? `${scored.length} ejercicio${scored.length===1?'':'s'}${scored.length>40?' · escribe para afinar':''}` : (state.exercises.length ? 'Sin coincidencias. Prueba con otra palabra, una etiqueta u otra carpeta.' : 'Tu biblioteca de ejercicios está vacía.')}</div>`;
+        dd.innerHTML = head + count + items;
         dd.hidden = false;
+        dd.querySelectorAll('[data-pf]').forEach(b=>b.addEventListener('mousedown', ev=>{ ev.preventDefault(); pickFolder = b.getAttribute('data-pf'); showResults(input.value); }));
         dd.querySelectorAll('[data-pick]').forEach(item=>{
           item.addEventListener('mousedown', (ev)=>{
             ev.preventDefault();
             const libEx = state.exercises.find(x=>x.id===item.getAttribute('data-pick'));
             ex.exerciseName = libEx.name;
             input.value = libEx.name;
-            if(libEx.videoUrl && !ex.videoUrl){
-              ex.videoUrl = libEx.videoUrl;
-              const videoInput = row.querySelector('[data-f="videoUrl"]');
-              if(videoInput) videoInput.value = libEx.videoUrl;
-            }
+            // El vídeo es el del ejercicio de la biblioteca
+            ex.videoUrl = libEx.videoUrl || '';
+            row.querySelector('.ex-row-thumb').innerHTML = exRowThumb(ex);
             dd.hidden = true;
+            input.blur();
           });
         });
       }
       input.addEventListener('input', ()=>{ ex.exerciseName = input.value; showResults(input.value); });
-      input.addEventListener('focus', ()=>{ showResults(input.value); });
+      input.addEventListener('focus', ()=>{ showResults(input.value===ex.exerciseName && ex.exerciseName ? '' : input.value); });
       input.addEventListener('blur', ()=>{ setTimeout(()=>{ dd.hidden = true; }, 150); });
     }
     renderBlocksUI();

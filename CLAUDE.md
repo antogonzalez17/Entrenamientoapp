@@ -143,6 +143,10 @@ varios entrenadores independientes, cada uno con su propio equipo.
   a mano (`setsCustom`), hasta que se vuelvan a cambiar las rondas; para
   agrupar: casilla en cada ejercicio + barra «Crear superserie» / «Añadir
   a la superserie X» / «Sacar de la superserie»; etiquetas A1, A2…)
+  (en el editor cada fila muestra la miniatura del vídeo, que viene del
+  ejercicio de la biblioteca —ya no hay campo de enlace—; el buscador de
+  ejercicios filtra por palabras del nombre o etiquetas, sin tildes, con
+  chips de carpeta; las ventanas ocupan toda la pantalla en móvil)
   organizadas en carpetas, cuestionarios personalizables,
   "Planificación" (antes "Calendario"): vista Semana y vista Mes, botones
   ‹ Hoy ›, el día actual resaltado en rojo; al entrar siempre abre la
