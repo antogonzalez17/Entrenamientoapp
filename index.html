@@ -362,6 +362,7 @@
   .md-day.on{background:var(--yellow);border-color:var(--yellow);color:#FFFFFF;}
   .md-day.base{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);cursor:default;}
   .md-sum{margin:8px 0 0;font-size:12.5px;}
+  .sess-search{width:100%;margin-bottom:8px;}
   @media(max-width:760px){ .athlete-week{grid-template-columns:1fr;} .athlete-week .day-col{min-height:0;} }
   /* Instalar como app */
   .install-banner{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;max-width:620px;border:1px dashed var(--line-strong);border-radius:14px;padding:12px 14px;margin-bottom:16px;}
@@ -460,6 +461,13 @@
   .sum-ss .sum-list{margin-top:8px;}
   .sum-list li{padding:3px 0;font-size:13px;}
   .sum-list li .meta{margin-left:6px;}
+  .sum-list li.sum-ex{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:5px 0;}
+  .sum-ex .sv-media{width:84px;}
+  .sum-ex .sv-media .sv-play{width:26px;height:26px;font-size:10px;}
+  .sum-ex .sv-media.sv-media-playing{width:100%;}
+  .sum-ex-txt{flex:1;min-width:0;line-height:1.35;}
+  .sum-ex-txt .meta{margin-left:0 !important;font-size:12px;}
+  .sum-nothumb{width:84px;aspect-ratio:16/9;border-radius:8px;background:var(--bg-panel-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;opacity:.6;font-size:16px;}
   .sum-qlist{margin:0;padding-left:20px;font-size:13px;}
   .sum-qlist li{padding:3px 0;}
   .preview-frame{max-width:430px;margin:0 auto;border:1px solid var(--line-strong);border-radius:18px;padding:10px;background:var(--bg);}
@@ -2966,12 +2974,23 @@ function renderSessionTemplates(main){
         ${contenidoDia(s)?`<div class="meta" style="font-size:11.5px;margin-top:2px;">${esc(contenidoDia(s))}</div>`:''}
       </div>
       <div class="actions">
+        <button class="btn btn-sm" data-view="${s.id}">Ver</button>
         <button class="btn btn-sm" data-edit="${s.id}">Editar</button>
         <button class="btn btn-sm btn-danger" data-del="${s.id}">Eliminar</button>
       </div>
     </div>`;
   }).join('');
   list.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click', ()=>sessionForm(b.getAttribute('data-edit'))));
+  list.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click', ()=>{
+    const t = state.sessionTemplates.find(x=>x.id===b.getAttribute('data-view')); if(!t) return;
+    openModal(esc(t.name), `<p class="meta" style="margin:0 0 10px;">${impactChip(t)} ${[t.focus?'Enfoque: '+esc(t.focus):'', t.duration?t.duration+' min':'', t.rpeTarget!=null?'RPE obj. '+t.rpeTarget:''].filter(Boolean).join(' · ')}</p>
+      <div class="asg-summary">${sessionSummaryHtml(t)}</div>
+      <div class="modal-actions"><button class="btn" id="closeV">Cerrar</button><button class="btn btn-primary" id="editV">Editar</button></div>`, body=>{
+      wireInlineVideos(body);
+      body.querySelector('#closeV').addEventListener('click', closeModal);
+      body.querySelector('#editV').addEventListener('click', ()=>{ closeModal(); sessionForm(t.id); });
+    });
+  }));
   list.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', ()=>{
     state.sessionTemplates = state.sessionTemplates.filter(s=>s.id!==b.getAttribute('data-del'));
     persist('sessionTemplates'); render();
@@ -3413,15 +3432,15 @@ function lockPreview(area){
 function sessionSummaryHtml(a){
   const blocks = migrateBlocks(a.blocks);
   if(!blocks.length) return '<p class="meta">Esta sesión no tiene ejercicios.</p>';
-  const exLine = (ex,label)=>`<li>${label?`<span class="ss-tag">${label}</span>`:''}<strong>${esc(ex.exerciseName||'Ejercicio')}</strong>
-    <span class="meta">${[ex.sets&&ex.reps ? esc(ex.sets)+' × '+esc(ex.reps) : (ex.sets? esc(ex.sets)+' series' : (ex.reps? esc(ex.reps)+' reps':'')), ex.load? esc(ex.load):'', ex.rest? 'desc. '+esc(ex.rest):''].filter(Boolean).join(' · ')}</span>${ex.done?' <span class="meta">✓</span>':''}</li>`;
+  const exLine = (ex,label)=>`<li class="sum-ex">${ex.videoUrl ? videoThumbHtml(ex) : '<span class="sum-nothumb" aria-hidden="true">🏋</span>'}<div class="sum-ex-txt">${label?`<span class="ss-tag">${label}</span>`:''}<strong>${esc(ex.exerciseName||'Ejercicio')}</strong>${ex.done?' <span class="meta">✓ hecho</span>':''}
+    <div class="meta">${[ex.sets&&ex.reps ? esc(ex.sets)+' × '+esc(ex.reps) : (ex.sets? esc(ex.sets)+' series' : (ex.reps? esc(ex.reps)+' reps':'')), ex.load? esc(ex.load):'', ex.rest? 'desc. '+esc(ex.rest):''].filter(Boolean).join(' · ')}</div></div></li>`;
   return blocks.map(blk=>{
     let n = 0;
     return `<div class="sum-block">${blk.name?`<div class="sum-block-name">${esc(blk.name)}</div>`:''}
       ${blockSegments(blk).map(seg=>{
         n++;
         if(seg.single) return `<div class="sum-item"><span class="sum-num">${n}.</span><ul class="sum-list">${exLine(seg.single,'')}</ul></div>`;
-        return `<details class="sum-item sum-ss"><summary><span class="sum-num">${n}.</span> Superserie ${seg.letter} de ${esc(seg.ss.rounds)} ronda${String(seg.ss.rounds)==='1'?'':'s'}${seg.ss.rest?` <span class="meta">· desc. ${esc(seg.ss.rest)}</span>`:''}</summary>
+        return `<details class="sum-item sum-ss"><summary><span class="sum-num">${n}.</span> <span>Superserie ${seg.letter} de ${esc(seg.ss.rounds)} ronda${String(seg.ss.rounds)==='1'?'':'s'}${seg.ss.rest?` <span class="meta">· desc. ${esc(seg.ss.rest)}</span>`:''}</span></summary>
           <ul class="sum-list">${seg.exs.map((ex,i)=>exLine(ex, seg.letter+(i+1))).join('')}</ul></details>`;
       }).join('') || '<p class="meta">Bloque sin ejercicios.</p>'}</div>`;
   }).join('');
@@ -3454,6 +3473,7 @@ function assignmentCard(kind, id, fromDate){
     <div class="asg-summary">${summary}</div>`;
   openModal(esc(a.templateName), bodyHtml, (body)=>{
     const back = body.querySelector('#backToDay'); if(back) back.addEventListener('click', ()=>dayMenu(fromDate));
+    wireInlineVideos(body);
     const edit = body.querySelector('#actEdit'); if(edit) edit.addEventListener('click', ()=>{ closeModal(); editAssignedSession(a.id); });
     body.querySelector('#actDel').addEventListener('click', ()=>removeAssignment(kind, a.id));
     body.querySelector('#actCopy').addEventListener('click', ()=>assignCopyForm(kind, a.id, fromDate));
@@ -3784,6 +3804,23 @@ function dayMenu(date){
     }));
   });
 }
+// Opciones del desplegable de sesiones: agrupadas por carpeta y filtradas por texto
+function sessOptionsHtml(q, selId){
+  const norm = t=>(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const nq = norm(q).trim();
+  const match = t=>!nq || norm(t.name).includes(nq) || t.id===selId;
+  const opt = t=>`<option value="${t.id}" ${selId===t.id?'selected':''}>${esc(t.name)}</option>`;
+  const byName = (a,b)=>(a.name||'').localeCompare(b.name||'', 'es', {sensitivity:'base'});
+  const folders = [...(state.sessionFolders||[])].sort(byName);
+  const ids = new Set(folders.map(f=>f.id));
+  let html = `<option value="">${nq ? '— elige una de las encontradas —' : '— ninguna —'}</option>`, n = 0;
+  folders.forEach(f=>{ const its = state.sessionTemplates.filter(t=>t.folderId===f.id && match(t)).sort(byName); n += its.length;
+    if(its.length) html += `<optgroup label="📁 ${esc(f.name)}">${its.map(opt).join('')}</optgroup>`; });
+  const loose = state.sessionTemplates.filter(t=>!(t.folderId && ids.has(t.folderId)) && match(t)).sort(byName); n += loose.length;
+  if(loose.length) html += folders.length ? `<optgroup label="Sin carpeta">${loose.map(opt).join('')}</optgroup>` : loose.map(opt).join('');
+  if(nq && !n) html = `<option value="">Ninguna sesión contiene «${esc(q)}»</option>`;
+  return html;
+}
 // Elegir varios días a la vez: la fecha de #f_date + los días de la semana marcados,
 // durante N semanas (cuenta desde la fecha elegida).
 function multiDateHtml(){
@@ -3837,10 +3874,9 @@ function assignForm(prefill){
       </div>
     </fieldset>
     ${showS ? `<div class="field"><label>Sesión${showQ?' (opcional)':''}</label>
+      ${state.sessionTemplates.length > 5 ? `<input type="search" id="f_sessSearch" class="sess-search" placeholder="🔍 Buscar sesión por nombre…" autocomplete="off">` : ''}
       <div class="row">
-        <select id="f_sess"><option value="">— ninguna —</option>
-          ${state.sessionTemplates.map(s=>`<option value="${s.id}" ${pre.sessId===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}
-        </select>
+        <select id="f_sess">${sessOptionsHtml('', pre.sessId)}</select>
         <button class="btn btn-sm" id="newSessBtn" type="button">+ Nueva sesión</button>
       </div>
       <button class="btn btn-sm" id="copySessBtn" type="button" style="margin-top:8px;" ${pre.sessId?'':'hidden'}>✎ Modificar esta sesión y guardarla con otro nombre</button>
@@ -3867,6 +3903,14 @@ function assignForm(prefill){
       mode: pre.mode
     }, md.state(), extra||{});
     const sessSelect = body.querySelector('#f_sess'), copySessBtn = body.querySelector('#copySessBtn');
+    const sessSearch = body.querySelector('#f_sessSearch');
+    if(sessSearch && sessSelect) sessSearch.addEventListener('input', ()=>{
+      sessSelect.innerHTML = sessOptionsHtml(sessSearch.value, sessSelect.value);
+      // Si solo queda una, se elige sola
+      const real = [...sessSelect.options].filter(o=>o.value);
+      if(sessSearch.value.trim() && real.length===1) sessSelect.value = real[0].value;
+      if(copySessBtn) copySessBtn.hidden = !sessSelect.value;
+    });
     if(sessSelect && copySessBtn){
       sessSelect.addEventListener('change', ()=>{ copySessBtn.hidden = !sessSelect.value; });
       copySessBtn.addEventListener('click', ()=>{

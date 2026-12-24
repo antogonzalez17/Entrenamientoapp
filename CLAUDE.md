@@ -154,12 +154,14 @@ varios entrenadores independientes, cada uno con su propio equipo.
   desde la fecha elegida; también en «Asignar a otro»), con opción de crear una sesión nueva
   sin salir del flujo, o de crear una a partir de otra ya existente
   ("Modificar esta sesión y guardarla con otro nombre": nueva plantilla en
-  Sesiones). Lo asignado a un día se puede editar (sesiones; los cambios van solo
+  Sesiones). El desplegable de sesiones agrupa por carpeta y, con más de 5,
+  lleva buscador (`sessOptionsHtml`). Lo asignado a un día se puede editar (sesiones; los cambios van solo
   a ese día, también a su plantilla, o se guardan como sesión nueva en
   Sesiones —con otro nombre— y la asignación pasa a apuntar a ella) y quitar (sesiones y
   cuestionarios; borra la fila de `athlete_items`). Al pulsar algo
   asignado se abre una ficha (`assignmentCard`): fecha editable, resumen
-  (superseries desplegables) y botones Editar / Previsualizar (vista del
+  (superseries desplegables, con la miniatura del vídeo de cada ejercicio, que
+  se reproduce al pulsarla; igual en el botón «Ver» de Sesiones) y botones Editar / Previsualizar (vista del
   deportista bloqueada) / Asignar a otro (copia sin lo marcado) / Eliminar. Desde "Deportistas", botón "Planificación" que abre
   la planificación filtrada por ese deportista. Seguimiento de lo completado, sección
   "Compartir" con los dos enlaces de invitación.
