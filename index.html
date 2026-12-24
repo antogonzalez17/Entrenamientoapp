@@ -2395,8 +2395,8 @@ function whatsappLink(phone, text){
   const clean = (phone||'').replace(/[^\d+]/g,'').replace(/^\+/,'');
   return clean ? `https://wa.me/${clean}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
-async function copyText(text){
-  try{ await navigator.clipboard.writeText(text); toast('Mensaje copiado.'); }
+async function copyText(text, okMsg){
+  try{ await navigator.clipboard.writeText(text); toast(okMsg || 'Mensaje copiado.'); }
   catch(e){ toast('No se pudo copiar automáticamente. Selecciónalo y cópialo a mano.'); }
 }
 function renderShare(main){
@@ -2437,7 +2437,7 @@ function renderShare(main){
   main.querySelector('#athMail').addEventListener('click', ()=>{ location.href = mailtoLink('', 'Invitación a Athlete Performance', athMsg.value); });
   main.querySelector('#athWa').addEventListener('click', ()=>{ window.open(whatsappLink('', athMsg.value), '_blank'); });
   main.querySelector('#athCopy').addEventListener('click', ()=>copyText(athMsg.value));
-  main.querySelector('#guideCopy').addEventListener('click', ()=>copyText(GUIDE_URL));
+  main.querySelector('#guideCopy').addEventListener('click', ()=>copyText(GUIDE_URL, 'Enlace copiado.'));
   main.querySelector('#athShare').addEventListener('click', async ()=>{
     if(navigator.share){ try{ await navigator.share({title:'Athlete Performance', text: athMsg.value}); }catch(e){} }
     else { copyText(athMsg.value); toast('Mensaje copiado.'); }
@@ -2506,18 +2506,19 @@ async function renderCoachInvites(area){
       <div class="field"><label>Mensaje</label><textarea id="ciMsg" rows="5">${esc(coachInviteText(link))}</textarea></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" id="ciWa">Enviar por WhatsApp</button><button class="btn" id="ciMail">Enviar por email</button>
-        <button class="btn" id="ciShare">Compartir…</button><button class="btn" id="ciCopy">Copiar mensaje</button>
+        <button class="btn" id="ciShare">Compartir…</button><button class="btn" id="ciCopyLink">Copiar enlace</button><button class="btn" id="ciCopy">Copiar mensaje</button>
       </div></div>`;
     const msg = box.querySelector('#ciMsg');
     box.querySelector('#ciWa').addEventListener('click', ()=>window.open(whatsappLink('', msg.value), '_blank'));
     box.querySelector('#ciMail').addEventListener('click', ()=>{ location.href = mailtoLink('', 'Invitación a Athlete Performance (entrenador)', msg.value); });
     box.querySelector('#ciCopy').addEventListener('click', ()=>copyText(msg.value));
+    box.querySelector('#ciCopyLink').addEventListener('click', ()=>copyText(link, 'Enlace copiado.'));
     box.querySelector('#ciShare').addEventListener('click', async ()=>{
       if(navigator.share){ try{ await navigator.share({ title:'Athlete Performance', text:msg.value }); }catch(e){} }
       else copyText(msg.value);
     });
   });
-  area.querySelectorAll('[data-cicopy]').forEach(b=>b.addEventListener('click', ()=>copyText(coachInviteText(coachInviteLinkOf(b.getAttribute('data-cicopy'))))));
+  area.querySelectorAll('[data-cicopy]').forEach(b=>b.addEventListener('click', ()=>copyText(coachInviteLinkOf(b.getAttribute('data-cicopy')), 'Enlace copiado.')));
   area.querySelectorAll('[data-cirevoke]').forEach(b=>b.addEventListener('click', async ()=>{
     if(!confirm('¿Anular esta invitación? El enlace dejará de servir.')) return;
     b.disabled = true;
