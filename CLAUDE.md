@@ -42,7 +42,7 @@ varios entrenadores independientes, cada uno con su propio equipo.
   separada por `coach_id`. Claves usadas: `exercises`, `session-templates`,
   `questionnaire-templates`, `exercise-folders`, `session-folders` (listas de
   carpetas `{id, name}`; cada ejercicio/sesión guarda `folderId`, null = sin
-  carpeta), `youtube-settings` ({channel, apiKey}: canal y llave de Google
+  carpeta), `load-tiles` (tarjetas elegidas en «Carga»), `youtube-settings` ({channel, apiKey}: canal y llave de Google
   del entrenador para «Importar de YouTube»; los deportistas no la leen
   porque su regla de lectura solo permite las 3 claves de biblioteca).
   (Las claves antiguas `assignments` y
@@ -281,6 +281,13 @@ varios entrenadores independientes, cada uno con su propio equipo.
   esté hecha; «Real» = solo lo registrado (`cargaEstimadaReal`; sin
   minutos hechos, los previstos). Cruda y ponderada. Solo muestra: no
   cambia ningún cálculo.
+  Tarjetas de arriba (`KPI_TILES`): cada entrenador elige cuáles y en qué
+  orden con «✎ Elegir tarjetas» (`pickTilesForm`); se guarda en app_data
+  `load-tiles` (lista de ids; sin guardar = `KPI_DEFAULT`, las 5 de
+  siempre). Las de «un día» y «media de la semana» llevan ‹ Hoy › (`kpiNav`,
+  no se guarda). Readiness semana a semana (`drawRdWeek`): barra por día
+  con su puntuación encima, color por nivel; al pulsar un día, sus 6
+  respuestas. La gráfica de 28 días pone la puntuación en cada punto.
 - Panel: tabla «Estado del equipo»; ficha «Progreso» (`athleteProgress`)
   con gráficas SVG propias (`weeklyLoadChart` registrado/previsto,
   `acwrChart` 3 series con banda 0,8-1,5) y tabla de semanas; el historial

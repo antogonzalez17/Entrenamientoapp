@@ -281,6 +281,20 @@
   .load-notes p{margin:8px 0;line-height:1.5;}
   .ch-bar-reg{fill:var(--yellow);}
   .ch-bar-pred{fill:var(--yellow);opacity:.32;}
+  .prog-head-btns{display:flex;gap:8px;flex-wrap:wrap;}
+  .kpi-nav{display:flex;gap:4px;margin-top:6px;}
+  .kpi-nav button{background:var(--bg-panel-2);border:1px solid var(--line-strong);color:var(--chalk);border-radius:8px;min-width:30px;height:28px;font-size:13px;cursor:pointer;padding:0 8px;}
+  .tile-pick{list-style:none;padding:0;margin:0 0 6px;display:flex;flex-direction:column;gap:6px;}
+  .tile-pick li{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 8px 6px 10px;}
+  .tile-pick li.is-off{opacity:.6;}
+  .tile-pick label{display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;}
+  .tile-pick input{width:18px;height:18px;accent-color:var(--yellow);}
+  .tile-mv{display:flex;gap:2px;}
+  .rd-week{margin-bottom:10px;}
+  .rd-week-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .rd-bar{cursor:pointer;} .rd-bar.is-sel .rd-rect{stroke:var(--chalk);stroke-width:2;}
+  .rd-val{font-size:11px;font-weight:700;fill:var(--chalk);} .rd-val-sm{font-size:7.5px;font-weight:600;fill:var(--chalk-dim);}
+  .rd-day{margin-top:6px;border-top:1px dashed var(--line);padding-top:8px;}
   .ch-bar-est{fill:none;stroke:var(--chalk-dim);stroke-width:1.5;stroke-dasharray:3 2;}
   .ch-legend i.est{background:none;border:1.5px dashed var(--chalk-dim);box-sizing:border-box;height:8px;width:10px;}
   .progress-card .ch-wk, .wk-open{cursor:pointer;}
@@ -888,6 +902,7 @@ let state = {
   youtube: {},
   athleteNotes: {},
   loadSettings: {},
+  loadTiles: null,
   athleteProfiles: {},
   weekPlans: {},
   assignments: [],
@@ -989,7 +1004,7 @@ async function movePrivateNotes(){
   }
 }
 async function loadAll(){
-  const [exercises, sessionTemplates, qTemplates, items, athletes, exerciseFolders, sessionFolders, youtube, athleteNotes, loadSettings, athleteProfiles, weekPlans] = await Promise.all([
+  const [exercises, sessionTemplates, qTemplates, items, athletes, exerciseFolders, sessionFolders, youtube, athleteNotes, loadSettings, athleteProfiles, weekPlans, loadTiles] = await Promise.all([
     loadKey('exercises', []),
     loadKey('session-templates', []),
     loadKey('questionnaire-templates', defaultQuestionnaires()),
@@ -1001,13 +1016,14 @@ async function loadAll(){
     view.role==='coach' ? loadKey('athlete-notes', {}) : {},
     view.role==='coach' ? loadKey('load-settings', {}) : {},
     view.role==='coach' ? loadKey('athlete-profiles', {}) : {},
-    view.role==='coach' ? loadKey('week-plans', {}) : {}
+    view.role==='coach' ? loadKey('week-plans', {}) : {},
+    view.role==='coach' ? loadKey('load-tiles', null) : null
   ]);
   const assignments = items.session, qAssignments = items.questionnaire;
   const migratedExercises = exercises.map(e=>({...e, categories: Array.isArray(e.categories) ? e.categories : (e.category ? [e.category] : [])}));
   const migratedSessionTemplates = sessionTemplates.map(s=>({...s, blocks: migrateBlocks(s.blocks)}));
   const migratedAssignments = assignments.map(a=>({...a, blocks: migrateBlocks(a.blocks)}));
-  state = {athletes, exercises:migratedExercises, sessionTemplates:migratedSessionTemplates, qTemplates, exerciseFolders, sessionFolders, youtube: youtube||{}, athleteNotes: athleteNotes||{}, loadSettings: loadSettings||{}, athleteProfiles: athleteProfiles||{}, weekPlans: weekPlans||{}, assignments:migratedAssignments, qAssignments};
+  state = {athletes, exercises:migratedExercises, sessionTemplates:migratedSessionTemplates, qTemplates, exerciseFolders, sessionFolders, youtube: youtube||{}, athleteNotes: athleteNotes||{}, loadSettings: loadSettings||{}, athleteProfiles: athleteProfiles||{}, weekPlans: weekPlans||{}, loadTiles: Array.isArray(loadTiles) ? loadTiles : null, assignments:migratedAssignments, qAssignments};
   if(view.role==='coach'){
     movePrivateNotes();
     purgeFormerAthletes();
@@ -1032,7 +1048,7 @@ async function persist(key, silent){
     exercises:'exercises', sessionTemplates:'session-templates',
     qTemplates:'questionnaire-templates',
     exerciseFolders:'exercise-folders', sessionFolders:'session-folders',
-    youtube:'youtube-settings', athleteNotes:'athlete-notes', loadSettings:'load-settings', athleteProfiles:'athlete-profiles', weekPlans:'week-plans'
+    youtube:'youtube-settings', athleteNotes:'athlete-notes', loadSettings:'load-settings', athleteProfiles:'athlete-profiles', weekPlans:'week-plans', loadTiles:'load-tiles'
   };
   return await saveKey(map[key], state[key], silent);
 }
@@ -2175,14 +2191,8 @@ function athleteProgress(athId, inline){
   const acwrTxt = v=>v==null ? '—' : fmtN(v,2);
   area.innerHTML = `<div class="card progress-card">
     <div class="section-head" style="margin-bottom:12px;"><div><h3>${esc(athleteName(athId))}</h3><div class="sub">Carga y estado · eje de los cálculos: ${L.cfg.axis}</div></div>
-      <button class="btn btn-sm btn-primary" id="goPlan">Planificación</button></div>
-    <div class="kpi-row">
-      <div class="kpi"><span>Semana en curso</span><b>${fmtN(cur.cruda)} <small>UA cruda</small></b><em>${fmtN(cur.ponderada)} UA ponderada · peaje ${fmtN(cur.peaje,1)}</em></div>
-      <div class="kpi"><span>Última semana cerrada</span><b>${lc ? fmtN(lc.cruda)+' <small>UA cruda</small>' : '—'}</b><em>${lc ? fmtN(lc.ponderada)+' UA ponderada · monotonía '+fmtN(lc.monotonia,2) : 'Ninguna semana cerrada todavía'}</em></div>
-      <div class="kpi"><span>ACWR hoy</span><b>${L.acwrReady ? acwrTxt(L.acwr.total) : '<small>requiere 28 días</small>'}</b><em>${L.acwrReady ? 'PF '+acwrTxt(L.acwr.pf)+' · Deporte '+acwrTxt(L.acwr.dep) : '&nbsp;'}</em></div>
-      <div class="kpi"><span>Readiness hoy</span><b>${R.todayEntry ? R.todayEntry.total+' <small>/30</small>' : '—'}</b><em>${R.todayEntry ? readinessChip(R.todayEntry) : 'Sin responder hoy'}</em></div>
-      <div class="kpi"><span>Cumplimiento 28 días</span><b>${st.compliance==null?'—':st.compliance+'%'}</b><em>&nbsp;</em></div>
-    </div>
+      <div class="prog-head-btns"><button class="btn btn-sm btn-primary" id="goPlan">Planificación</button><button class="btn btn-sm" id="pickTiles">✎ Elegir tarjetas</button></div></div>
+    <div class="kpi-row" id="kpiRow"></div>
     <div class="prog-alerts">${alertChips([...perfilAlerts(athId), ...L.alerts, ...R.alerts])}</div>
     ${(()=>{ const wp = weekPlanFor(athId, todayISO()) || {}, pf = athleteProfile(athId);
       return `<p class="meta" style="margin:-6px 0 12px;">Esta semana: ${wp.fase ? 'fase '+esc(wp.fase)+' ('+esc(ATR[wp.fase])+')' : 'fase sin definir'} · ${wp.dominante ? 'fuerza dominante '+esc(wp.dominante) : 'fuerza dominante sin definir'} · disponibilidad ${pf.diasPF!=null ? pf.diasPF+' días de PF'+(pf.minPF!=null?' de '+pf.minPF+' min':'') : 'sin definir'} <button class="btn btn-ghost btn-sm" id="goProfile">Ver perfil</button></p>`; })()}
@@ -2207,6 +2217,7 @@ function athleteProgress(athId, inline){
     ${LOAD_NOTES}
     <div class="section-head" style="margin:22px 0 8px;"><div><h3 style="font-size:16px;">Readiness</h3><div class="sub">Wellness diario de 6 preguntas (total de 6 a 30). La recomendación es solo texto: el plan no cambia solo.</div></div>
       <button class="btn btn-sm" id="addReadiness">+ Añadir respuesta</button></div>
+    <div id="rdWeek"></div>
     ${R.days.length ? `<div class="chart-grid" style="margin-bottom:10px;"><div><h4 class="chart-title">Readiness (últimos 28 días)</h4>${readinessChart(R.days)}</div></div>` : ''}
     <div class="m-cards">${rdDays.map(d=>`<div class="wk-card">
       <div class="wk-top"><b>${fmtDate(d.date)} · ${d.total}/30</b>${readinessChip(d)}</div>
@@ -2229,6 +2240,21 @@ function athleteProgress(athId, inline){
       </tr>`).join('') || `<tr><td colspan="8" class="meta">Aún no hay respuestas completas del wellness diario. Asígnale el cuestionario «Wellness diario (readiness)» o añade una respuesta.</td></tr>`}</tbody></table></div>
     <p class="meta" style="font-size:11.5px;margin-top:6px;">Solo puntúa con las seis respuestas. Si las molestias son 2 o menos, o la energía o la recuperación son 1, el nivel no puede ser Alto. La referencia individual compara con la media de sus 14 días anteriores (mínimo 5 respondidos).</p>
   </div>`;
+  const kctx = { athId, L, R, st, cur, lc, acwrTxt };
+  const drawKpis = ()=>{
+    const row = area.querySelector('#kpiRow'); if(!row) return;
+    row.innerHTML = kpiTilesHtml(kctx);
+    row.querySelectorAll('[data-kn]').forEach(b=>b.addEventListener('click', e=>{
+      e.stopPropagation();
+      const id = b.getAttribute('data-kn'), d = Number(b.getAttribute('data-d'));
+      kpiNav[id] = d===0 ? 0 : (kpiNav[id]||0) + d;
+      const t = KPI_TILES.find(x=>x.id===id); if(t && t.maxOff!=null) kpiNav[id] = Math.min(kpiNav[id], t.maxOff);
+      drawKpis();
+    }));
+  };
+  drawKpis();
+  area.querySelector('#pickTiles').addEventListener('click', ()=>pickTilesForm(drawKpis));
+  drawRdWeek(area.querySelector('#rdWeek'), R);
   area.querySelectorAll('[data-wk]').forEach(el=>{
     const open = ()=>weekDetail(athId, el.getAttribute('data-wk'), !inline);
     el.addEventListener('click', open);
@@ -2253,6 +2279,120 @@ function athleteProgress(athId, inline){
     toast('Decisión registrada: '+sel.value+'.');
   }));
 }
+/* ==================== TARJETAS DE «CARGA» (las elige cada entrenador) ==================== */
+// La elección (qué tarjetas y en qué orden) se guarda en app_data «load-tiles» de cada entrenador.
+// Sin elegir nada, salen las cinco de siempre. Solo muestran datos: no cambian ningún cálculo.
+let kpiNav = {};   // desplazamiento (días o semanas) de las tarjetas con flechas
+const KPI_DEFAULT = ['semana','cerrada','acwr','rdia','cumpl'];
+const kpiNavHtml = (id, unit)=>`<div class="kpi-nav"><button type="button" data-kn="${id}" data-d="-1" aria-label="${unit} anterior">‹</button><button type="button" data-kn="${id}" data-d="0">${unit==='Día'?'Hoy':'Esta'}</button><button type="button" data-kn="${id}" data-d="1" aria-label="${unit} siguiente">›</button></div>`;
+const KPI_TILES = [
+  { id:'semana', label:'Carga · semana en curso', render:c=>({ t:'Semana en curso', b:c.cur ? `${fmtN(c.cur.cruda)} <small>UA cruda</small>` : '—', em:c.cur ? `${fmtN(c.cur.ponderada)} UA ponderada · peaje ${fmtN(c.cur.peaje,1)}` : '&nbsp;' }) },
+  { id:'cerrada', label:'Carga · última semana cerrada', render:c=>({ t:'Última semana cerrada', b:c.lc ? fmtN(c.lc.cruda)+' <small>UA cruda</small>' : '—', em:c.lc ? fmtN(c.lc.ponderada)+' UA ponderada · monotonía '+fmtN(c.lc.monotonia,2) : 'Ninguna semana cerrada todavía' }) },
+  { id:'dia', label:'Carga · de un día (estimada y real)', nav:'Día', render:(c, off)=>{
+      const date = addDays(todayISO(), off), coefs = loadCfg().coefs;
+      const list = state.assignments.filter(a=>a.athleteId===c.athId && a.date===date).map(a=>cargaEstimadaReal(a, coefs));
+      const t = off===0 ? 'Carga de hoy' : 'Carga · '+fmtDate(date);
+      if(!list.length) return { t, b:'—', em:'Sin sesiones ese día' };
+      let er = 0, ew = 0, rr = 0, rw = 0, n = 0;
+      list.forEach(x=>{ er += x.est.raw||0; ew += x.est.w||0; if(x.real){ rr += x.real.raw||0; rw += x.real.w||0; n++; } else if(x.descanso) n++; });
+      return { t, b:`${fmtN(er)} <small>/</small> ${n ? fmtN(rr) : '—'}`, em:`estimada / real, UA cruda · ponderada ${fmtN(ew)} / ${n ? fmtN(rw) : '—'}` };
+    } },
+  { id:'pend', label:'Carga · sesiones sin registrar', render:c=>{
+      const today = todayISO(), from = addDays(today,-28), coefs = loadCfg().coefs;
+      const n = state.assignments.filter(a=>a.athleteId===c.athId && a.date<today && a.date>=from && !cargaEstimadaReal(a, coefs).registered).length;
+      return { t:'Sin registrar', b:String(n), em:'sesiones pasadas sin RPE (28 días)' };
+    } },
+  { id:'mono', label:'Carga · monotonía de la semana en curso', render:c=>({ t:'Monotonía (en curso)', b:c.cur ? fmtN(c.cur.monotonia,2) : '—', em:`semana aún abierta · carga ${loadCfg().axis}` }) },
+  { id:'acwr', label:'ACWR hoy', render:c=>({ t:'ACWR hoy', b:c.L.acwrReady ? c.acwrTxt(c.L.acwr.total) : '<small>requiere 28 días</small>', em:c.L.acwrReady ? 'PF '+c.acwrTxt(c.L.acwr.pf)+' · Deporte '+c.acwrTxt(c.L.acwr.dep) : '&nbsp;' }) },
+  { id:'rdia', label:'Readiness · de un día', nav:'Día', maxOff:0, render:(c, off)=>{
+      const date = addDays(todayISO(), off), e = c.R.days.find(d=>d.date===date);
+      return { t: off===0 ? 'Readiness hoy' : 'Readiness · '+fmtDate(date), b:e ? e.total+' <small>/30</small>' : '—', em:e ? readinessChip(e) : (off===0 ? 'Sin responder hoy' : 'Sin responder') };
+    } },
+  { id:'rsem', label:'Readiness · media de la semana', nav:'Semana', maxOff:0, render:(c, off)=>{
+      const mon = addDays(startOfWeek(todayISO()), off*7), sun = addDays(mon,6);
+      const ds = c.R.days.filter(d=>d.date>=mon && d.date<=sun);
+      const avg = ds.length ? ds.reduce((t,d)=>t+d.total,0)/ds.length : null;
+      return { t: off===0 ? 'Readiness · esta semana' : 'Readiness · semana del '+fmtDate(mon), b:avg==null ? '—' : fmtN(avg,1)+' <small>/30 de media</small>', em:`${ds.length} de 7 días respondidos` };
+    } },
+  { id:'cumpl', label:'Cumplimiento 28 días', render:c=>({ t:'Cumplimiento 28 días', b:c.st.compliance==null ? '—' : c.st.compliance+'%', em:'&nbsp;' }) }
+];
+function kpiSelected(){
+  const ids = Array.isArray(state.loadTiles) ? state.loadTiles.filter(id=>KPI_TILES.some(t=>t.id===id)) : null;
+  return ids && ids.length ? ids : KPI_DEFAULT;
+}
+function kpiTilesHtml(c){
+  return kpiSelected().map(id=>{
+    const t = KPI_TILES.find(x=>x.id===id), off = kpiNav[id]||0, r = t.render(c, off);
+    return `<div class="kpi"><span>${esc(r.t)}</span><b>${r.b}</b><em>${r.em}</em>${t.nav ? kpiNavHtml(id, t.nav) : ''}</div>`;
+  }).join('');
+}
+function pickTilesForm(onSaved){
+  const sel = kpiSelected();
+  let order = [...sel, ...KPI_TILES.map(t=>t.id).filter(id=>!sel.includes(id))];
+  const on = new Set(sel);
+  openModal('Elegir tarjetas', `<p class="meta" style="margin-bottom:10px;">Marca las que quieres ver y ordénalas con las flechas. Se guarda en tu cuenta (te sale igual en cualquier móvil u ordenador) y vale para todos tus deportistas. Las que llevan ‹ › se mueven por días o semanas.</p>
+    <ul class="tile-pick" id="tilePick"></ul>
+    <div class="modal-actions"><button class="btn" id="tileReset">Las de siempre</button><button class="btn" id="cancelBtn">Cancelar</button><button class="btn btn-primary" id="tileSave">Guardar</button></div>`, body=>{
+    const list = body.querySelector('#tilePick');
+    const draw = ()=>{
+      list.innerHTML = order.map((id,i)=>{ const t = KPI_TILES.find(x=>x.id===id); return `<li class="${on.has(id)?'':'is-off'}">
+        <label><input type="checkbox" data-tid="${id}" ${on.has(id)?'checked':''}> <span>${esc(t.label)}${t.nav?' <small class="meta">‹ ›</small>':''}</span></label>
+        <span class="tile-mv"><button type="button" class="btn btn-ghost btn-sm" data-up="${i}" ${i===0?'disabled':''} aria-label="Subir">↑</button><button type="button" class="btn btn-ghost btn-sm" data-down="${i}" ${i===order.length-1?'disabled':''} aria-label="Bajar">↓</button></span></li>`; }).join('');
+      list.querySelectorAll('[data-tid]').forEach(cb=>cb.addEventListener('change', ()=>{ const id = cb.getAttribute('data-tid'); if(cb.checked) on.add(id); else on.delete(id); draw(); }));
+      list.querySelectorAll('[data-up]').forEach(b=>b.addEventListener('click', ()=>{ const i = Number(b.getAttribute('data-up')); [order[i-1], order[i]] = [order[i], order[i-1]]; draw(); }));
+      list.querySelectorAll('[data-down]').forEach(b=>b.addEventListener('click', ()=>{ const i = Number(b.getAttribute('data-down')); [order[i+1], order[i]] = [order[i], order[i+1]]; draw(); }));
+    };
+    draw();
+    body.querySelector('#cancelBtn').addEventListener('click', closeModal);
+    body.querySelector('#tileReset').addEventListener('click', ()=>{ order = [...KPI_DEFAULT, ...KPI_TILES.map(t=>t.id).filter(id=>!KPI_DEFAULT.includes(id))]; on.clear(); KPI_DEFAULT.forEach(id=>on.add(id)); draw(); });
+    body.querySelector('#tileSave').addEventListener('click', async ev=>{
+      const ids = order.filter(id=>on.has(id));
+      if(!ids.length){ toast('Elige al menos una tarjeta.'); return; }
+      const btn = ev.currentTarget, prev = state.loadTiles; btn.disabled = true;
+      state.loadTiles = ids;
+      if(await persist('loadTiles', true)){ closeModal(); toast('Tarjetas guardadas.'); onSaved(); }
+      else { state.loadTiles = prev; btn.disabled = false; toast('No se han podido guardar. Revisa tu conexión.'); }
+    });
+  });
+}
+
+/* ==================== READINESS SEMANA A SEMANA ==================== */
+let rdWeekOff = 0, rdSelDate = null;
+function drawRdWeek(box, R){
+  if(!box) return;
+  const today = todayISO(), mon = addDays(startOfWeek(today), rdWeekOff*7), dates = [0,1,2,3,4,5,6].map(i=>addDays(mon,i));
+  const by = {}; R.days.forEach(d=>{ by[d.date] = d; });
+  if(!rdSelDate || !dates.includes(rdSelDate)) rdSelDate = [...dates].reverse().find(d=>by[d] && d<=today) || null;
+  const W = 340, H = 150, padL = 26, padB = 22, padT = 16, innerW = W-padL-6, innerH = H-padB-padT, slot = innerW/7, bw = Math.min(30, slot-10);
+  const y = v=>padT + innerH - (v-6)/24*innerH, base = padT+innerH;
+  const grid = [6,18,24,30].map(v=>`<line x1="${padL}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" class="ch-grid"/><text x="${padL-5}" y="${y(v)+3.5}" class="ch-axis" text-anchor="end">${v}</text>`).join('');
+  const bars = dates.map((d,i)=>{
+    const e = by[d], cx = padL + i*slot + slot/2, x = cx - bw/2;
+    const lab = `<text x="${cx}" y="${H-6}" class="ch-axis ${d===today?'ch-axis-strong':''}" text-anchor="middle">${['L','M','X','J','V','S','D'][i]} ${Number(d.slice(8))}</text>`;
+    if(!e) return `<g>${lab}<text x="${cx}" y="${base-4}" class="ch-axis" text-anchor="middle">—</text></g>`;
+    return `<g class="ch-hit rd-bar ${d===rdSelDate?'is-sel':''}" data-rd="${d}"><rect x="${padL+i*slot}" y="${padT}" width="${slot}" height="${innerH}" fill="transparent"/>
+      <rect x="${x}" y="${y(e.total)}" width="${bw}" height="${base-y(e.total)}" rx="3" fill="${READINESS_COLOR[e.nivel]}" class="rd-rect"/>
+      <text x="${cx}" y="${y(e.total)-4}" class="rd-val" text-anchor="middle">${e.total}</text>${lab}</g>`;
+  }).join('');
+  const sel = rdSelDate && by[rdSelDate];
+  const n = dates.filter(d=>by[d]).length, avg = n ? dates.filter(d=>by[d]).reduce((t,d)=>t+by[d].total,0)/n : null;
+  box.innerHTML = `<div class="chart-box rd-week">
+    <div class="rd-week-top"><button type="button" class="btn btn-sm" data-rw="-1" aria-label="Semana anterior">‹</button>
+      <b>${rdWeekOff===0 ? 'Esta semana' : 'Semana del '+esc(fmtDate(mon))}</b>
+      <button type="button" class="btn btn-sm" data-rw="1" ${rdWeekOff>=0?'disabled':''} aria-label="Semana siguiente">›</button></div>
+    <p class="meta" style="margin:2px 0 4px;">${n ? `${n} de 7 días respondidos · media ${fmtN(avg,1)}/30` : 'Ningún día respondido esta semana'} · pulsa un día para ver sus respuestas</p>
+    <svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Readiness de cada día de la semana">${grid}${bars}</svg>
+    <div class="rd-day">${sel ? `<div class="wk-top"><b>${esc(fmtDate(sel.date))} · ${sel.total}/30</b>${readinessChip(sel)}</div>
+      ${sel.banderas.length ? `<div class="meta flags">⚑ ${esc(sel.banderas.join(' · '))}${sel.topado?' (topado en Moderado)':''}</div>` : ''}
+      <ul class="wd-ans">${WELLNESS_Q.map(w=>`<li>${esc(w.q)}: <b>${esc(String(sel.qa.responses[w.k]))}</b> <span class="meta">/5</span></li>`).join('')}</ul>
+      <p class="meta" style="margin:6px 0 0;">Frente a su normal: ${sel.ref.ok ? `${sel.ref.diff>=0?'+':''}${fmtN(sel.ref.diff,1)} pts${sel.ref.senal ? ' · <b>claramente por debajo de su normalidad</b>' : ''}` : 'sin referencia todavía'}</p>
+      ${sel.rec ? `<p style="margin:6px 0 0;"><b>${sel.rec}</b> <span class="meta">· ${MATRIZ_TXT[sel.rec]}</span></p>` : ''}
+      <p class="meta" style="margin:4px 0 0;">Tu decisión: ${esc(sel.qa.decision || 'Sin decidir')}</p>` : ''}</div>
+  </div>`;
+  box.querySelectorAll('[data-rw]').forEach(b=>b.addEventListener('click', ()=>{ rdWeekOff = Math.min(0, rdWeekOff + Number(b.getAttribute('data-rw'))); rdSelDate = null; drawRdWeek(box, R); }));
+  box.querySelectorAll('[data-rd]').forEach(g=>g.addEventListener('click', ()=>{ rdSelDate = g.getAttribute('data-rd'); drawRdWeek(box, R); }));
+}
+
 /* ==================== CARGA DÍA A DÍA DE UNA SEMANA ==================== */
 // Solo muestra datos (no cambia ningún cálculo). «Estimada» = siempre el plan del entrenador
 // (RPE objetivo × minutos previstos), aunque la sesión ya esté hecha; «Real» = solo lo que ha
@@ -2369,7 +2509,7 @@ function readinessChart(days){
   const grid = [6,18,24,30].map(v=>`<line x1="${padL}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" class="ch-grid"/><text x="${padL-6}" y="${y(v)+3.5}" class="ch-axis" text-anchor="end">${v}</text>`).join('');
   const ticks = [[start,'start'],[addDays(start,14),'middle'],[today,'end']].map(([d,a])=>`<text x="${x(d)}" y="${H-6}" class="ch-axis" text-anchor="${a}">${Number(d.slice(8))}/${Number(d.slice(5,7))}</text>`).join('');
   const line = pts.length>1 ? `<polyline points="${pts.map(p=>x(p.date)+','+y(p.total)).join(' ')}" class="ch-rd-line"/>` : '';
-  const dots = pts.map(p=>`<g class="ch-hit"><title>${fmtDate(p.date)} · ${p.total}/30 · ${p.nivel}${p.banderas.length?' · '+p.banderas.join(', '):''}</title><circle cx="${x(p.date)}" cy="${y(p.total)}" r="9" fill="transparent"/><circle cx="${x(p.date)}" cy="${y(p.total)}" r="4.5" fill="${READINESS_COLOR[p.nivel]}" class="ch-rd-dot"/></g>`).join('');
+  const dots = pts.map(p=>`<g class="ch-hit"><title>${fmtDate(p.date)} · ${p.total}/30 · ${p.nivel}${p.banderas.length?' · '+p.banderas.join(', '):''}</title><circle cx="${x(p.date)}" cy="${y(p.total)}" r="9" fill="transparent"/><circle cx="${x(p.date)}" cy="${y(p.total)}" r="4.5" fill="${READINESS_COLOR[p.nivel]}" class="ch-rd-dot"/><text x="${x(p.date)}" y="${y(p.total)-6}" class="rd-val rd-val-sm" text-anchor="middle">${p.total}</text></g>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Readiness de los últimos 28 días">${zones}${grid}${ticks}${line}${dots}</svg>`;
 }
 // El entrenador introduce o corrige una respuesta (también con fecha atrasada)
