@@ -79,7 +79,24 @@ varios entrenadores independientes, cada uno con su propio equipo.
 - «Tus datos» (Opciones): el entrenador descarga una copia completa
   (.json, sin la llave de Google), las sesiones y el readiness (CSV para
   Excel: `;`, coma decimal, BOM); el deportista, sus datos (.json) y sus
-  sesiones (CSV). No hay restaurar desde copia.
+  sesiones (CSV).
+- Copia completa (`buildBackup`, `formato: 2`; las antiguas sin `formato`
+  = 1 y se aceptan): se hace con datos recién leídos (`readCoachFresh`,
+  que distingue «sin datos» de «no se pudo leer»); si falla alguna
+  lectura no se descarga nada.
+- «Restaurar copia» (solo entrenador, `restoreFlow`): `parseBackup`
+  valida el archivo (app, tipo, formato, que sea de su cuenta, todos los
+  apartados y cada elemento; máx. 20 MB) → lectura fresca (si falla, no
+  restaura) → resumen por apartado (`restorePlan`: faltan / ya existen /
+  omitidos) con casillas y lista de lo que volvería → al confirmar,
+  vuelve a leer, descarga una copia «antes-de-restaurar» y
+  `applyRestore` **solo añade**: biblioteca y carpetas por id o mismo
+  nombre (sin tildes); notas y perfiles solo si el deportista no tiene
+  nada ahora; planes de semana semana a semana; asignaciones como filas
+  nuevas (insert, nunca update; ya existe = mismo id o mismo deportista +
+  día + nombre). Nada de deportistas fuera del equipo (omitidos). No toca
+  `load-settings` ni `youtube-settings`; el readiness fijo no se
+  restaura. Si falla a mitad, dice qué se guardó; repetir no duplica.
 - `purgeFormerAthletes`: al entrar el entrenador (y al dar de baja), se
   borran notas, perfil y planes de semana de deportistas que ya no están
   en su equipo; solo si la lista del equipo se cargó bien
