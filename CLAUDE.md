@@ -263,3 +263,45 @@ varios entrenadores independientes, cada uno con su propio equipo.
 - Antonio (el usuario) no es programador: explica los cambios en lenguaje
   sencillo cuando apliques algo importante, y evita dar por hecho jerga
   técnica.
+
+## Protocolo de trabajo compartido (Claude Code, Muse y otras IA)
+
+Antonio trabaja en esta app con más de una IA (Claude Code y Muse).
+Las conversaciones de cada IA son privadas y no se comparten entre sí:
+**GitHub es la memoria compartida**. Toda decisión importante debe quedar
+escrita en este repositorio, no solo en un chat, para que Antonio no
+tenga que repetir las cosas.
+
+Reglas para cualquier IA que trabaje aquí:
+
+1. **Antes de tocar nada**, lee este `CLAUDE.md` completo. Si el cambio
+   toca carga o readiness, lee también
+   `ESPECIFICACION-CARGA-Y-ENTRENAMIENTO.md`, que es la fuente de verdad
+   de ese sistema: no inventes coeficientes, umbrales ni textos.
+2. **Un cambio cada vez, en su rama y su pull request.** Casi todo vive
+   en un único `index.html`: dos IA editándolo a la vez generan
+   conflictos. Antes de empezar, comprueba que no haya otra pull request
+   abierta tocando lo mismo; si la hay, avisa a Antonio y espera.
+3. **Nunca trabajes directamente sobre `main`.** Antonio revisa cada
+   pull request y es él quien fusiona; Netlify publica al fusionar.
+4. **Explica cada pull request en lenguaje sencillo**: qué cambia para
+   Antonio y sus deportistas, qué archivos se tocan, qué pruebas se han
+   ejecutado y qué queda pendiente. Antonio no es programador.
+5. **Pregunta antes de implementar** si algo es ambiguo, si hay que
+   añadir campos nuevos o si cambia cualquier criterio del sistema de
+   entrenamiento. Antonio revisa cada cambio antes del siguiente y no
+   acepta aproximaciones.
+6. **Si el cambio altera cómo funciona la app, actualiza este
+   `CLAUDE.md` en la misma pull request.** Si se toma una decisión de
+   producto o de criterio, anótala con fecha en `DECISIONES.md`.
+7. **Pruebas**: si tocas el bloque «DOMINIO · CARGA», ejecuta
+   `node tests/carga.test.js` y di el resultado en la pull request.
+8. **Base de datos**: los cambios de Supabase se guardan como SQL en la
+   carpeta `supabase/` y los ejecuta Antonio a mano en el SQL Editor,
+   con pasos numerados. Nunca pidas ni aceptes claves secretas por chat.
+9. **Fechas de calendario siempre en hora local**, nunca `toISOString()`
+   para el día de una sesión. Todo texto de usuario pasa por `esc()`
+   antes de pintarse en HTML.
+10. **No reescribas lo que funciona.** Esta app ya está en uso con
+    deportistas reales: cambios pequeños, revisables y reversibles.
+
