@@ -4401,9 +4401,32 @@ function restorePlan(b, cur){
 // Escribe solo lo que falta, apartado por apartado. Cada apartado de la biblioteca o privado se guarda
 // de una vez (o entero o nada); las asignaciones se insertan como filas nuevas (nunca se actualiza una
 // fila que ya existe, así que lo registrado por los deportistas no se toca).
+// En el móvil (sobre todo iPhone), al descargarse la copia «antes de restaurar» el navegador puede
+// dejar la página en segundo plano un momento y cortar la conexión que esté en marcha. Por eso se
+// espera a que la página vuelva a estar visible y cada guardado se reintenta (es seguro: guardar
+// el mismo apartado otra vez da el mismo resultado, y una fila que ya existe no se duplica).
+const bkSleep = ms=>new Promise(r=>setTimeout(r, ms));
+async function bkWaitVisible(){
+  await bkSleep(1200);
+  while(document.visibilityState==='hidden') await new Promise(r=>document.addEventListener('visibilitychange', r, { once:true }));
+  await bkSleep(400);
+}
+async function bkTry(fn){
+  let err = null;
+  for(const wait of [0, 1500, 3000]){
+    if(wait){ await bkSleep(wait); await bkWaitVisible(); }
+    try{ err = await fn(); }catch(e){ err = e || new Error('error'); }
+    if(!err || err.code==='23505') return err;
+  }
+  console.error(err); return err;
+}
+const bkErrText = e=>e ? String(e.message || e.code || e).slice(0,120) : '';
 async function applyRestore(p, cur, sel){
   const res = [];
-  const saveK = async (sec, label, key, value, n)=>{ const ok = !!(await saveKey(key, value, true)); res.push({ sec, label, ok, n, saved: ok?n:0 }); return ok; };
+  const saveK = async (sec, label, key, value, n)=>{
+    const err = await bkTry(async()=>{ const { error } = await sb.from('app_data').upsert({ coach_id:view.coachId, key, value }, { onConflict:'coach_id,key' }); return error || null; });
+    const ok = !err; res.push({ sec, label, ok, n, saved: ok?n:0, err:bkErrText(err) }); return ok;
+  };
   // Carpetas primero: los ejercicios y sesiones recuperados se colocan en su carpeta solo si esta existe
   let folderOk = { ex:false, ss:false };
   if(sel.has('carpetas')){
@@ -4441,7 +4464,8 @@ async function applyRestore(p, cur, sel){
   if(sel.has('asignaciones') && p.asignaciones.add.length){
     const rows = p.asignaciones.add.map(({kind, item})=>({ id:item.id, coach_id:view.coachId, athlete_id:item.athleteId, kind, data:item }));
     let saved = 0, already = 0, failed = 0;
-    const ins = async list=>{ try{ const { error } = await sb.from('athlete_items').insert(list); return error ? error : null; }catch(e){ return e; } };
+    let lastErr = null;
+    const ins = list=>bkTry(async()=>{ const { error } = await sb.from('athlete_items').insert(list); return error || null; });
     for(let i=0; i<rows.length; i+=50){
       const chunk = rows.slice(i, i+50);
       if(!(await ins(chunk))){ saved += chunk.length; continue; }
@@ -4450,10 +4474,10 @@ async function applyRestore(p, cur, sel){
         const err = await ins([r]);
         if(!err) saved++;
         else if(err.code==='23505') already++;   // ya existía (otra restauración a la vez): no se duplica
-        else failed++;
+        else { failed++; lastErr = err; }
       }
     }
-    res.push({ sec:'asignaciones', label:'Asignaciones', ok:failed===0, n:rows.length, saved, already, failed });
+    res.push({ sec:'asignaciones', label:'Asignaciones', ok:failed===0, n:rows.length, saved, already, failed, err:bkErrText(lastErr) });
   }
   return res;
 }
@@ -4522,6 +4546,7 @@ async function restoreFlow(file){
       if(!now.ok){ restoreMessage('No se ha restaurado', `Justo antes de guardar no he podido leer: ${failsText(now.fails)}. Revisa tu conexión e inténtalo otra vez.`); return; }
       const before = JSON.stringify(buildBackup(now.data), null, 1), beforeName = backupFileName('athlete-performance-antes-de-restaurar');
       downloadFile(beforeName, before, 'application/json');
+      await bkWaitVisible();
       const p2 = restorePlan(b, now.data);
       const res = await applyRestore(p2, now.data, sel);
       await loadAll(); render();
@@ -4547,6 +4572,7 @@ function restoreResult(res, p, sel, before, beforeName){
   openModal(failed.length ? 'Restauración incompleta' : 'Copia restaurada', `
     ${failed.length ? `<div class="rs-warn">⚠ Ha fallado la conexión a mitad. Lo marcado con ✓ está guardado; lo marcado con ✗ no. Puedes volver a restaurar la misma copia sin peligro: solo añadirá lo que siga faltando, sin duplicar nada.</div>` : ''}
     ${nothing ? `<p>No quedaba nada por recuperar: mientras tanto ya estaba todo en tu cuenta.</p>` : `<ul class="rs-result">${lines}</ul>`}
+    ${failed.some(r=>r.err) ? `<p class="meta" style="margin-top:8px;font-size:11.5px;">Detalle técnico (por si hay que revisarlo): ${esc([...new Set(failed.map(r=>r.err).filter(Boolean))].join(' · '))}</p>` : ''}
     ${notChosen.length ? `<p class="meta" style="margin-top:8px;">No has marcado (no se ha recuperado): ${esc(notChosen.join(', '))}.</p>` : ''}
     <p class="meta" style="margin-top:8px;">Lo que ya tenías no se ha tocado. Antes de empezar se descargó una copia de cómo estaba todo («${esc(beforeName)}»).</p>
     <div class="modal-actions"><button class="btn" id="againDl">⬇ Descargar otra vez esa copia</button><button class="btn btn-primary" id="cancelBtn">Cerrar</button></div>

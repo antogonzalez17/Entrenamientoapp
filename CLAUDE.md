@@ -96,7 +96,11 @@ varios entrenadores independientes, cada uno con su propio equipo.
   nuevas (insert, nunca update; ya existe = mismo id o mismo deportista +
   día + nombre). Nada de deportistas fuera del equipo (omitidos). No toca
   `load-settings` ni `youtube-settings`; el readiness fijo no se
-  restaura. Si falla a mitad, dice qué se guardó; repetir no duplica.
+  restaura. Si falla a mitad, dice qué se guardó (con un «detalle
+  técnico» del error); repetir no duplica. Tras descargar la copia
+  «antes-de-restaurar» espera a que la página vuelva a estar visible
+  (`bkWaitVisible`: en iPhone la descarga corta la conexión en marcha) y
+  cada guardado se reintenta hasta 3 veces (`bkTry`).
 - `purgeFormerAthletes`: al entrar el entrenador (y al dar de baja), se
   borran notas, perfil y planes de semana de deportistas que ya no están
   en su equipo; solo si la lista del equipo se cargó bien
