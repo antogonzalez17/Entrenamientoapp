@@ -670,6 +670,15 @@
   .guide-link b{color:var(--yellow);}
   .dl-grid{display:flex;flex-wrap:wrap;gap:8px;}
   .dl-grid small{font-weight:400;color:var(--chalk-faint);margin-left:4px;}
+  .ci-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;}
+  .ci-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px;}
+  .ci-txt{flex:1;min-width:150px;display:flex;flex-direction:column;}
+  .ci-txt small{color:var(--chalk-dim);font-size:12px;}
+  .ci-act{display:flex;gap:6px;}
+  .ci-st{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;border:1px solid var(--line-strong);color:var(--chalk-dim);}
+  .ci-st.ci-pendiente{border-color:var(--yellow);color:var(--yellow);}
+  .ci-st.ci-usada{border-color:var(--sage);color:var(--sage);}
+  .ci-new{border:1px solid var(--yellow);border-radius:12px;padding:12px;margin-top:12px;}
   .rs-warn{border:1px solid var(--yellow);background:transparent;background:color-mix(in srgb, var(--yellow) 10%, transparent);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13.5px;}
   .rs-ok{border:1px solid var(--sage);border-radius:10px;padding:10px 12px;margin:10px 0;color:var(--sage);font-weight:600;}
   .rs-table{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
@@ -874,6 +883,7 @@ let authMode = 'login'; // login | signup-coach | signup-athlete
 let loginRole = (()=>{ try{ const v = localStorage.getItem('ap-login-role'); return v==='coach'||v==='athlete' ? v : null; }catch(e){ return null; } })();
 function setLoginRole(v){ loginRole = v; try{ if(v) localStorage.setItem('ap-login-role', v); else localStorage.removeItem('ap-login-role'); }catch(e){} }
 let inviteCoachId = null;
+let coachInviteCode = null; // código de un solo uso de ?invite=coach&code=…
 
 function uid(p){ return p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
@@ -1029,10 +1039,38 @@ function renderAuthScreen(){
   applyLogo();
   renderAuthBody();
 }
-function renderAuthBody(){
-  const el = document.getElementById('authBody');
-  if(authMode==='signup-coach'){
-    el.innerHTML = `
+// Registro de entrenador: solo con una invitación de un solo uso (supabase/4-invitaciones-entrenador.sql).
+// La base de datos es la que de verdad lo impide; esto solo explica qué pasa antes de rellenar nada.
+const COACH_INVITE_MSG = {
+  falta:'Para crear una cuenta de entrenador necesitas una invitación. Pídele un enlace al responsable de la app. (Los enlaces de entrenador antiguos ya no sirven.)',
+  usada:'Esta invitación ya se ha usado. Si ya creaste tu cuenta, inicia sesión.',
+  caducada:'Esta invitación ha caducado (duran 7 días). Pide una nueva al responsable de la app.',
+  anulada:'Esta invitación se ha anulado. Pide una nueva al responsable de la app.',
+  no_valida:'Este enlace de invitación no es válido. Comprueba que lo has copiado entero o pide uno nuevo.',
+  error:'No he podido comprobar la invitación. Revisa tu conexión y vuelve a abrir el enlace.'
+};
+async function checkCoachInvite(code){
+  if(!code) return 'falta';
+  try{
+    const { data, error } = await sb.rpc('check_coach_invite', { p_code: code });
+    if(error){ console.error(error); return 'error'; }
+    return (data==='ok' || COACH_INVITE_MSG[data]) ? data : 'error';
+  }catch(e){ console.error(e); return 'error'; }
+}
+function coachInviteBlocked(el, status){
+  el.innerHTML = `
+    <h3 style="font-size:15px;margin-bottom:10px;">Cuenta de entrenador</h3>
+    <p class="meta" style="margin-bottom:14px;">${esc(COACH_INVITE_MSG[status] || COACH_INVITE_MSG.error)}</p>
+    <button class="btn btn-primary" id="toLogin" style="width:100%;">Iniciar sesión</button>`;
+  document.getElementById('toLogin').addEventListener('click', ()=>{ authMode='login'; renderAuthBody(); });
+}
+async function renderCoachSignup(el){
+  if(!coachInviteCode){ coachInviteBlocked(el, 'falta'); return; }
+  el.innerHTML = `<p class="meta" style="text-align:center;">Comprobando la invitación…</p>`;
+  const status = await checkCoachInvite(coachInviteCode);
+  if(authMode!=='signup-coach') return;
+  if(status!=='ok'){ coachInviteBlocked(el, status); return; }
+  el.innerHTML = `
       <h3 style="font-size:15px;margin-bottom:14px;">Crear cuenta de entrenador</h3>
       <div class="field"><label>Tu nombre</label><input type="text" id="a_name"></div>
       <div class="field"><label>Email</label><input type="email" id="a_email"></div>
@@ -1041,9 +1079,14 @@ function renderAuthBody(){
       <button class="btn btn-primary" id="signupBtn" style="width:100%;margin-bottom:10px;">Crear cuenta</button>
       <p class="meta" style="text-align:center;">¿Ya tienes cuenta? <a href="#" id="toLogin" style="color:var(--yellow);">Iniciar sesión</a></p>
     `;
-    el.querySelector('.privacy-link').addEventListener('click', (e)=>{ e.preventDefault(); showPrivacy(); });
-    document.getElementById('signupBtn').addEventListener('click', ()=>{ setLoginRole('coach'); doSignup('coach', null); });
-    document.getElementById('toLogin').addEventListener('click', (e)=>{ e.preventDefault(); authMode='login'; renderAuthBody(); });
+  el.querySelector('.privacy-link').addEventListener('click', (e)=>{ e.preventDefault(); showPrivacy(); });
+  document.getElementById('signupBtn').addEventListener('click', ()=>{ setLoginRole('coach'); doSignup('coach', null); });
+  document.getElementById('toLogin').addEventListener('click', (e)=>{ e.preventDefault(); authMode='login'; renderAuthBody(); });
+}
+function renderAuthBody(){
+  const el = document.getElementById('authBody');
+  if(authMode==='signup-coach'){
+    renderCoachSignup(el);
   } else if(authMode==='signup-athlete'){
     el.innerHTML = `
       <h3 style="font-size:15px;margin-bottom:14px;">Crea tu cuenta de deportista</h3>
@@ -1095,7 +1138,7 @@ function renderAuthBody(){
       <button class="btn btn-primary" id="loginBtn" style="width:100%;margin-bottom:10px;">Entrar</button>
       <p class="meta" style="text-align:center;margin-bottom:8px;"><a href="#" id="toForgot" style="color:var(--yellow);">¿Olvidaste tu contraseña?</a></p>
       ${ath ? `<p class="meta" style="text-align:center;">¿Aún no tienes cuenta? Pídele a tu entrenador su <b>enlace de invitación</b> y ábrelo para registrarte.</p>`
-            : `<p class="meta" style="text-align:center;">¿Primera vez como entrenador? <a href="#" id="toSignupCoach" style="color:var(--yellow);">Crear cuenta</a></p>`}
+            : `<p class="meta" style="text-align:center;">¿Primera vez como entrenador? Necesitas una <b>invitación</b> del responsable de la app.</p>`}
     `;
     document.getElementById('loginBtn').addEventListener('click', doLogin);
     document.getElementById('a_pass').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
@@ -1168,8 +1211,15 @@ async function doSignup(role, coachId){
   if(!name || !email || !pass){ toast('Rellena todos los campos.'); return; }
   if(pass.length < 6){ toast('La contraseña debe tener al menos 6 caracteres.'); return; }
   if(!document.getElementById('a_consent').checked){ toast('Para crear la cuenta tienes que aceptar la política de privacidad.'); return; }
+  const meta = { privacy_accepted_at: new Date().toISOString(), privacy_version: PRIVACY_VERSION };
+  if(role==='coach'){
+    // Se vuelve a comprobar justo antes, para no crear una cuenta que luego no podrá ser de entrenador
+    const st = await checkCoachInvite(coachInviteCode);
+    if(st!=='ok'){ coachInviteBlocked(document.getElementById('authBody'), st); return; }
+    meta.coach_invite = coachInviteCode;
+  }
   // Se guarda en la cuenta cuándo y qué versión de la política aceptó
-  const { data, error } = await sb.auth.signUp({email, password: pass, options:{ data:{ privacy_accepted_at: new Date().toISOString(), privacy_version: PRIVACY_VERSION } }});
+  const { data, error } = await sb.auth.signUp({email, password: pass, options:{ data: meta }});
   if(error){ toast('No se pudo crear la cuenta: '+error.message); return; }
   if(!data.session){
     toast('Revisa tu email para confirmar la cuenta antes de entrar.');
@@ -1177,7 +1227,15 @@ async function doSignup(role, coachId){
   }
   const profileRow = { id: data.user.id, role, coach_id: role==='coach' ? null : coachId, name, email };
   const { error: pErr } = await sb.from('profiles').insert(profileRow);
-  if(pErr){ toast('Cuenta creada pero hubo un error al configurar el perfil: '+pErr.message); return; }
+  if(pErr){
+    if(role==='coach'){
+      try{ await sb.auth.signOut(); }catch(e){}
+      coachInviteBlocked(document.getElementById('authBody'), 'no_valida');
+      toast('No se ha podido crear la cuenta de entrenador: la invitación no es válida o ya se ha usado.');
+      return;
+    }
+    toast('Cuenta creada pero hubo un error al configurar el perfil: '+pErr.message); return;
+  }
   await afterAuth();
 }
 async function afterAuth(){
@@ -2343,7 +2401,6 @@ async function copyText(text){
 }
 function renderShare(main){
   const athleteInviteLink = `${APP_URL}?invite=${view.coachId}`;
-  const coachInviteLink = `${APP_URL}?invite=coach`;
   main.innerHTML = `
     <div class="section-head">
       <div><h2>Compartir</h2><div class="sub">Invita a deportistas o a otros entrenadores a tu app</div></div>
@@ -2374,22 +2431,7 @@ function renderShare(main){
         <button class="btn" id="guideCopy">Copiar enlace</button>
       </div>
     </div>
-    <div class="card">
-      <h3 style="font-size:14px;margin-bottom:10px;">Invitar a otro entrenador</h3>
-      <div class="field"><label>Enlace de invitación</label>
-        <div class="row"><input type="text" id="coachLink" value="${esc(coachInviteLink)}" readonly></div>
-      </div>
-      <div class="field"><label>Mensaje</label>
-        <textarea id="coachMsg" rows="6">Te invito a usar Athlete Performance como entrenador — tendrás tu propio equipo de deportistas, totalmente independiente del mío.\n\nCrea tu cuenta aquí: ${esc(coachInviteLink)}</textarea>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn" id="coachMail">Enviar por email</button>
-        <button class="btn" id="coachWa">Enviar por WhatsApp</button>
-        <button class="btn" id="coachShare">Compartir…</button>
-        <button class="btn" id="coachCopy">Copiar mensaje</button>
-      </div>
-      <p class="meta" style="margin-top:10px;">Quien se registre con este enlace será un entrenador independiente, con sus propios deportistas, ejercicios y sesiones — no verá los tuyos ni tú los suyos.</p>
-    </div>
+    <div id="coachInviteArea"></div>
   `;
   const athMsg = main.querySelector('#athMsg');
   main.querySelector('#athMail').addEventListener('click', ()=>{ location.href = mailtoLink('', 'Invitación a Athlete Performance', athMsg.value); });
@@ -2400,14 +2442,90 @@ function renderShare(main){
     if(navigator.share){ try{ await navigator.share({title:'Athlete Performance', text: athMsg.value}); }catch(e){} }
     else { copyText(athMsg.value); toast('Mensaje copiado.'); }
   });
-  const coachMsg = main.querySelector('#coachMsg');
-  main.querySelector('#coachMail').addEventListener('click', ()=>{ location.href = mailtoLink('', 'Invitación a Athlete Performance', coachMsg.value); });
-  main.querySelector('#coachWa').addEventListener('click', ()=>{ window.open(whatsappLink('', coachMsg.value), '_blank'); });
-  main.querySelector('#coachCopy').addEventListener('click', ()=>copyText(coachMsg.value));
-  main.querySelector('#coachShare').addEventListener('click', async ()=>{
-    if(navigator.share){ try{ await navigator.share({title:'Athlete Performance', text: coachMsg.value}); }catch(e){} }
-    else { copyText(coachMsg.value); toast('Mensaje copiado.'); }
+  renderCoachInvites(main.querySelector('#coachInviteArea'));
+}
+
+/* ==================== INVITACIONES DE ENTRENADOR ==================== */
+// Solo el responsable de la app (tabla app_admins, supabase/4-invitaciones-entrenador.sql) ve esta
+// tarjeta. Cada invitación es un enlace con un código de un solo uso que caduca a los 7 días.
+function coachInviteLinkOf(code){ return `${APP_URL}?invite=coach&code=${encodeURIComponent(code)}`; }
+function coachInviteText(link){ return `Te invito a usar Athlete Performance como entrenador: tendrás tu propio equipo de deportistas, totalmente independiente del mío.\n\nCrea tu cuenta con este enlace (solo sirve una vez y caduca en 7 días): ${link}`; }
+function inviteStatus(r){
+  if(r.used_at) return { k:'usada', t:'Usada' };
+  if(r.revoked_at) return { k:'anulada', t:'Anulada' };
+  if(new Date(r.expires_at) <= new Date()) return { k:'caducada', t:'Caducada' };
+  return { k:'pendiente', t:'Pendiente' };
+}
+async function renderCoachInvites(area){
+  if(!area) return;
+  let admin = false;
+  try{
+    const { data, error } = await sb.rpc('is_app_admin');
+    if(error){
+      console.error(error);
+      area.innerHTML = `<div class="card"><h3 style="font-size:14px;margin-bottom:8px;">Invitar a otro entrenador</h3><p class="meta">Las invitaciones de entrenador funcionarán cuando se ejecute en Supabase el archivo <b>supabase/4-invitaciones-entrenador.sql</b> (o no se ha podido conectar; vuelve a intentarlo).</p></div>`;
+      return;
+    }
+    admin = data===true;
+  }catch(e){ console.error(e); return; }
+  if(!admin || !area.isConnected){ area.innerHTML = ''; return; }
+  let rows = [], listErr = false;
+  try{
+    const { data, error } = await sb.from('coach_invites').select('code,note,created_at,expires_at,used_at,revoked_at').order('created_at', { ascending:false }).range(0, 29);
+    if(error) throw error; rows = data || [];
+  }catch(e){ console.error(e); listErr = true; }
+  const fmt = iso=>new Date(iso).toLocaleDateString('es-ES', { day:'numeric', month:'short' });
+  area.innerHTML = `<div class="card">
+    <h3 style="font-size:14px;margin-bottom:8px;">Invitar a otro entrenador</h3>
+    <p class="meta" style="margin-bottom:10px;">Crea una invitación para cada entrenador. El enlace <b>solo sirve una vez</b> y <b>caduca a los 7 días</b>. Quien se registre con él será un entrenador independiente: no verá tus deportistas ni tú los suyos. Solo tú puedes invitar entrenadores.</p>
+    <div class="field"><label>¿Para quién es? <small class="meta">(opcional, solo lo ves tú)</small></label><input type="text" id="ciNote" maxlength="80" placeholder="p. ej. Juan, preparador del club"></div>
+    <button class="btn btn-primary" id="ciCreate">Crear invitación</button>
+    <div id="ciNew"></div>
+    <h4 style="font-size:13px;margin:16px 0 6px;">Tus invitaciones</h4>
+    ${listErr ? `<p class="meta">No se han podido cargar. Vuelve a entrar en «Compartir».</p>`
+      : !rows.length ? `<p class="meta">Aún no has creado ninguna.</p>`
+      : `<ul class="ci-list">${rows.map(r=>{ const st = inviteStatus(r); return `<li class="ci-item">
+          <span class="ci-st ci-${st.k}">${st.t}</span>
+          <span class="ci-txt"><b>${esc(r.note || 'Sin nombre')}</b><small>Creada el ${esc(fmt(r.created_at))} · ${st.k==='usada' ? 'usada el '+esc(fmt(r.used_at)) : st.k==='pendiente' ? 'caduca el '+esc(fmt(r.expires_at)) : st.k==='anulada' ? 'anulada el '+esc(fmt(r.revoked_at)) : 'caducó el '+esc(fmt(r.expires_at))}</small></span>
+          ${st.k==='pendiente' ? `<span class="ci-act"><button class="btn btn-sm" data-cicopy="${esc(r.code)}">Copiar enlace</button><button class="btn btn-sm btn-ghost" data-cirevoke="${esc(r.code)}">Anular</button></span>` : ''}
+        </li>`; }).join('')}</ul>`}
+  </div>`;
+  area.querySelector('#ciCreate').addEventListener('click', async ev=>{
+    const btn = ev.currentTarget; btn.disabled = true; btn.textContent = 'Creando…';
+    let res = null;
+    try{
+      const { data, error } = await sb.rpc('create_coach_invite', { p_note: area.querySelector('#ciNote').value.trim() || null });
+      if(error) throw error; res = Array.isArray(data) ? data[0] : data;
+    }catch(e){ console.error(e); }
+    if(!res || !res.code){ btn.disabled = false; btn.textContent = 'Crear invitación'; toast('No se ha podido crear la invitación. Revisa tu conexión.'); return; }
+    await renderCoachInvites(area);
+    const link = coachInviteLinkOf(res.code), box = area.querySelector('#ciNew'); if(!box) return;
+    box.innerHTML = `<div class="ci-new">
+      <p style="margin-bottom:8px;">✓ Invitación creada. Envíasela solo a esa persona:</p>
+      <div class="field"><label>Enlace</label><div class="row"><input type="text" value="${esc(link)}" readonly></div></div>
+      <div class="field"><label>Mensaje</label><textarea id="ciMsg" rows="5">${esc(coachInviteText(link))}</textarea></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="ciWa">Enviar por WhatsApp</button><button class="btn" id="ciMail">Enviar por email</button>
+        <button class="btn" id="ciShare">Compartir…</button><button class="btn" id="ciCopy">Copiar mensaje</button>
+      </div></div>`;
+    const msg = box.querySelector('#ciMsg');
+    box.querySelector('#ciWa').addEventListener('click', ()=>window.open(whatsappLink('', msg.value), '_blank'));
+    box.querySelector('#ciMail').addEventListener('click', ()=>{ location.href = mailtoLink('', 'Invitación a Athlete Performance (entrenador)', msg.value); });
+    box.querySelector('#ciCopy').addEventListener('click', ()=>copyText(msg.value));
+    box.querySelector('#ciShare').addEventListener('click', async ()=>{
+      if(navigator.share){ try{ await navigator.share({ title:'Athlete Performance', text:msg.value }); }catch(e){} }
+      else copyText(msg.value);
+    });
   });
+  area.querySelectorAll('[data-cicopy]').forEach(b=>b.addEventListener('click', ()=>copyText(coachInviteText(coachInviteLinkOf(b.getAttribute('data-cicopy'))))));
+  area.querySelectorAll('[data-cirevoke]').forEach(b=>b.addEventListener('click', async ()=>{
+    if(!confirm('¿Anular esta invitación? El enlace dejará de servir.')) return;
+    b.disabled = true;
+    let ok = false;
+    try{ const { data, error } = await sb.rpc('revoke_coach_invite', { p_code: b.getAttribute('data-cirevoke') }); ok = !error && data===true; if(error) console.error(error); }catch(e){ console.error(e); }
+    toast(ok ? 'Invitación anulada.' : 'No se ha podido anular (puede que ya se haya usado).');
+    renderCoachInvites(area);
+  }));
 }
 
 /* ==================== CARPETAS (ejercicios y sesiones) ==================== */
@@ -4930,7 +5048,7 @@ function renderAthleteHistory(main){
 (async function boot(){
   const params = new URLSearchParams(location.search);
   const invite = params.get('invite');
-  if(invite === 'coach'){ authMode = 'signup-coach'; }
+  if(invite === 'coach'){ authMode = 'signup-coach'; coachInviteCode = (params.get('code')||'').trim() || null; }
   else if(invite){ authMode = 'signup-athlete'; inviteCoachId = invite; }
   else { authMode = 'login'; }
 

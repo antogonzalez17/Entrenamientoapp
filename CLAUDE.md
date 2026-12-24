@@ -118,12 +118,22 @@ varios entrenadores independientes, cada uno con su propio equipo.
   propia app, a partir de `location.origin + location.pathname`):
   - `?invite=<coachId>` → quien se registre queda vinculado como
     deportista de ese entrenador.
-  - `?invite=coach` → quien se registre se convierte en un entrenador
-    nuevo e independiente, con su propio equipo.
+  - `?invite=coach&code=<código>` → quien se registre se convierte en un
+    entrenador nuevo e independiente, con su propio equipo. **Solo con
+    invitación** (supabase/4-invitaciones-entrenador.sql): tabla
+    `coach_invites` (código de un solo uso, caduca a los 7 días) y
+    `app_admins` (solo Antonio). Únicamente el responsable ve la tarjeta
+    «Invitar a otro entrenador» en Compartir (`renderCoachInvites`: crear,
+    lista con estado, copiar, anular). Al registrarse, la app comprueba el
+    código (`check_coach_invite`) y lo manda en los datos de la cuenta
+    (`coach_invite`); un trigger en `profiles` (`require_coach_invite`)
+    rechaza cualquier perfil de entrenador sin invitación válida y la marca
+    como usada. `?invite=coach` sin código (enlace antiguo) ya no sirve.
 - Sin ningún `?invite=` en la URL, la entrada pregunta «¿Cómo entras?»:
   «Soy deportista» / «Soy entrenador» (`loginRole`, recordado en
   `localStorage` `ap-login-role`). Solo orienta los textos: el deportista
-  ve «pídele el enlace a tu entrenador», el entrenador ve «Crear cuenta».
+  ve «pídele el enlace a tu entrenador», el entrenador ve que necesita
+  una invitación (ya no hay «Crear cuenta» de entrenador).
   Si elige el botón equivocado entra igual a su cuenta y se le avisa.
 - Seguridad: todo texto escrito por usuarios (nombres, notas…) que acabe
   en HTML pasa por `esc()`, también en títulos de ventanas (`openModal`
@@ -189,7 +199,8 @@ varios entrenadores independientes, cada uno con su propio equipo.
   se reproduce al pulsarla; igual en el botón «Ver» de Sesiones) y botones Editar / Previsualizar (vista del
   deportista bloqueada) / Asignar a otro (copia sin lo marcado) / Eliminar. Desde "Deportistas", botón "Planificación" que abre
   la planificación filtrada por ese deportista. Seguimiento de lo completado, sección
-  "Compartir" con los dos enlaces de invitación.
+  "Compartir" con el enlace de invitación de deportistas y, solo para el
+  responsable, las invitaciones de entrenador.
 - Deportista: pantalla «Hoy» al entrar (saludo, lo de hoy en tarjetas
   grandes con «Empezar sesión» / «Responder», tira de la semana —al tocar un
   día se ve lo de ese día ahí mismo (`todaySel`), o «Sin entrenamiento» si no

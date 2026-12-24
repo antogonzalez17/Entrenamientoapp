@@ -48,3 +48,21 @@ compartido») y el sistema de carga en
   anteriores (sin número) se aceptan.
 - Fuera de este cambio: copias automáticas, recrear cuentas borradas.
   No hace falta tocar Supabase.
+
+## 2026-12-24 — Registro de entrenadores solo con invitación
+
+- Hasta ahora cualquiera podía crearse una cuenta de entrenador (botón
+  «Crear cuenta» o enlace `?invite=coach`). No veía datos ajenos, pero
+  usaba el plan gratuito de Supabase. Se cierra en la base de datos, no
+  solo en la pantalla.
+- Decisiones de Antonio:
+  1. Solo él puede invitar entrenadores (tabla `app_admins`).
+  2. Cada invitación sirve una sola vez y caduca a los 7 días; se puede
+     anular mientras esté pendiente.
+  3. Las cuentas de entrenador que ya existen (la suya y la de un amigo
+     que aún no la usa) se quedan como están.
+- El enlace antiguo `?invite=coach` deja de servir y lo explica. El
+  enlace de deportistas no cambia (queda pendiente valorar más adelante
+  si también se limita).
+- Cambio de Supabase: `supabase/4-invitaciones-entrenador.sql`, que
+  ejecuta Antonio poniendo su email en el paso 5.
