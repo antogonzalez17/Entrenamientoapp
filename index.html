@@ -281,6 +281,27 @@
   .load-notes p{margin:8px 0;line-height:1.5;}
   .ch-bar-reg{fill:var(--yellow);}
   .ch-bar-pred{fill:var(--yellow);opacity:.32;}
+  .ch-bar-est{fill:none;stroke:var(--chalk-dim);stroke-width:1.5;stroke-dasharray:3 2;}
+  .ch-legend i.est{background:none;border:1.5px dashed var(--chalk-dim);box-sizing:border-box;height:8px;width:10px;}
+  .progress-card .ch-wk, .wk-open{cursor:pointer;}
+  .wk-card.wk-open:hover, tr.wk-open:hover td{background:var(--bg-panel);}
+  .wd-tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px;}
+  .wd-tot > div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;}
+  .wd-tot span{font-size:11.5px;color:var(--chalk-dim);} .wd-tot b{font-size:16px;} .wd-tot small, .wd-tot em{font-size:11px;color:var(--chalk-dim);font-style:normal;font-weight:400;}
+  .wd-day{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;}
+  .wd-day.is-today{border-color:var(--yellow);}
+  .wd-day-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;}
+  .wd-day-tot{font-size:13px;} .wd-day-tot small{color:var(--chalk-dim);}
+  .wd-day-sub{font-size:12px;color:var(--chalk-dim);margin:2px 0 6px;}
+  .wd-ses{border-left:4px solid var(--imp);padding:6px 0 6px 10px;margin:6px 0;}
+  .wd-ses-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:3px;}
+  .wd-line{display:grid;grid-template-columns:64px 1fr;gap:6px;font-size:13px;margin:2px 0;}
+  .wd-line > span{color:var(--chalk-dim);font-size:12px;} .wd-line small{color:var(--chalk-dim);}
+  .wd-dev{white-space:nowrap;}
+  .wd-pend{color:var(--yellow);font-weight:600;}
+  .wd-note{font-size:13px;margin-top:4px;color:var(--chalk);}
+  .wd-q{font-size:13px;margin:8px 0 2px;padding-top:6px;border-top:1px dashed var(--line);}
+  .wd-ans{margin:4px 0 0;padding-left:18px;color:var(--chalk-dim);} .wd-ans b{color:var(--chalk);}
   .ch-axis-strong{fill:var(--chalk);font-weight:700;}
   .ch-band{fill:var(--chalk);opacity:.06;}
   .ch-acwr{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;}
@@ -2082,7 +2103,7 @@ function weeklyLoadChart(weeks, axis){
     const cur = weeks.findIndex(x=>x.estado==='En curso');
     // Una fecha cada dos barras para que no se monten (la semana en curso siempre)
     const label = w.estado==='En curso' ? 'Esta' : ((cur-i)%2===0 ? Number(w.monday.slice(8))+'/'+Number(w.monday.slice(5,7)) : '');
-    return `<g class="ch-hit"><title>Semana del ${fmtDate(w.monday)} · ${w.estado}\nCruda ${fmtN(w.cruda)} UA · Ponderada ${fmtN(w.ponderada)} UA${hasPred?'\nIncluye carga prevista (sin registrar)':''}</title>
+    return `<g class="ch-hit ch-wk" data-wk="${w.monday}"><title>Semana del ${fmtDate(w.monday)} · ${w.estado}\nCruda ${fmtN(w.cruda)} UA · Ponderada ${fmtN(w.ponderada)} UA${hasPred?'\nIncluye carga prevista (sin registrar)':''}</title>
       <rect x="${padL+i*bw}" y="${padT}" width="${bw}" height="${innerH}" fill="transparent"/>
       ${regPath?`<path d="${regPath}" class="ch-bar-reg"/>`:''}${predPath?`<path d="${predPath}" class="ch-bar-pred"/>`:''}
       <text x="${x+barW/2}" y="${H-6}" class="ch-axis ${w.estado==='En curso'?'ch-axis-strong':''}" text-anchor="middle">${label}</text></g>`;
@@ -2170,14 +2191,15 @@ function athleteProgress(athId, inline){
       <div class="chart-box"><h4 class="chart-title">ACWR (${L.cfg.axis})</h4>${L.acwrReady && L.acwrSeries.total.length ? acwrChart(L.acwrSeries) : `<p class="meta">El ACWR requiere 28 días de plan${L.planStart ? ': estará disponible desde el '+esc(fmtDate(addDays(L.planStart,27))) : ''}.</p>`}</div>
     </div>
     <h4 class="chart-title" style="margin-top:16px;">Semanas</h4>
-    <div class="m-cards">${weeksDesc.filter(w=>w.estado!=='Sin plan').map(w=>`<div class="wk-card ${w.estado==='Prevista'?'is-pred':''}">
+    <p class="meta" style="font-size:11.5px;margin:-4px 0 8px;">Pulsa una semana (o su barra en la gráfica) para ver la carga de cada día.</p>
+    <div class="m-cards">${weeksDesc.filter(w=>w.estado!=='Sin plan').map(w=>`<div class="wk-card wk-open ${w.estado==='Prevista'?'is-pred':''}" data-wk="${w.monday}" role="button" tabindex="0">
       <div class="wk-top"><b>Semana del ${fmtDate(w.monday)}</b><span class="state-chip st-${w.estado.replace(' ','-').toLowerCase()}">${w.estado}</span></div>
       <div class="wk-grid">
         <div><span>UA cruda</span><b>${fmtN(w.cruda)}</b></div><div><span>UA pond.</span><b>${fmtN(w.ponderada)}</b></div><div><span>Δ semana</span><b>${deltaTxt(w)}</b></div><div><span>Monotonía</span><b>${fmtN(w.monotonia,2)}</b></div>
         <div><span>Media</span><b>${fmtN(w.media)}</b></div><div><span>DE</span><b>${fmtN(w.de)}</b></div><div><span>Strain</span><b>${fmtN(w.strain)}</b></div><div><span>Peaje</span><b>${fmtN(w.peaje,1)}</b></div>
       </div>${w.avisos.length ? `<div class="prog-alerts" style="margin:8px 0 0;">${alertChips(w.avisos)}</div>` : ''}</div>`).join('')}</div>
     <div class="table-scroll d-table"><table class="week-table"><thead><tr><th>Semana</th><th>Estado</th><th class="num">UA cruda</th><th class="num">UA ponderada</th><th class="num">Media</th><th class="num">DE</th><th class="num">Monotonía</th><th class="num">Strain</th><th class="num">Peaje</th><th class="num">Δ</th><th>Avisos</th></tr></thead>
-      <tbody>${weeksDesc.map(w=>`<tr class="${w.estado==='Prevista'?'is-pred':''}"><td>${fmtDate(w.monday)}</td><td><span class="state-chip st-${w.estado.replace(' ','-').toLowerCase()}">${w.estado}</span></td>
+      <tbody>${weeksDesc.map(w=>`<tr class="wk-open ${w.estado==='Prevista'?'is-pred':''}" data-wk="${w.monday}"><td>${fmtDate(w.monday)}</td><td><span class="state-chip st-${w.estado.replace(' ','-').toLowerCase()}">${w.estado}</span></td>
         <td class="num">${fmtN(w.cruda)}</td><td class="num">${fmtN(w.ponderada)}</td><td class="num">${fmtN(w.media)}</td><td class="num">${fmtN(w.de)}</td>
         <td class="num">${fmtN(w.monotonia,2)}</td><td class="num">${fmtN(w.strain)}</td><td class="num">${fmtN(w.peaje,1)}</td><td class="num">${deltaTxt(w)}</td>
         <td>${w.avisos.length ? alertChips(w.avisos) : ''}</td></tr>`).join('')}</tbody></table></div>
@@ -2207,6 +2229,11 @@ function athleteProgress(athId, inline){
       </tr>`).join('') || `<tr><td colspan="8" class="meta">Aún no hay respuestas completas del wellness diario. Asígnale el cuestionario «Wellness diario (readiness)» o añade una respuesta.</td></tr>`}</tbody></table></div>
     <p class="meta" style="font-size:11.5px;margin-top:6px;">Solo puntúa con las seis respuestas. Si las molestias son 2 o menos, o la energía o la recuperación son 1, el nivel no puede ser Alto. La referencia individual compara con la media de sus 14 días anteriores (mínimo 5 respondidos).</p>
   </div>`;
+  area.querySelectorAll('[data-wk]').forEach(el=>{
+    const open = ()=>weekDetail(athId, el.getAttribute('data-wk'), !inline);
+    el.addEventListener('click', open);
+    el.addEventListener('keydown', e=>{ if(e.key==='Enter') open(); });
+  });
   area.querySelector('#goPlan').addEventListener('click', ()=>{ if(!inline) closeSheet(); calendarAthleteFilter = athId; view.section='calendar'; weekOffset=0; monthOffset=0; render(); });
   area.querySelector('#addReadiness').addEventListener('click', ()=>readinessForm(athId, null));
   area.querySelector('#goProfile').addEventListener('click', ()=>profileForm(athId));
@@ -2226,6 +2253,109 @@ function athleteProgress(athId, inline){
     toast('Decisión registrada: '+sel.value+'.');
   }));
 }
+/* ==================== CARGA DÍA A DÍA DE UNA SEMANA ==================== */
+// Solo muestra datos (no cambia ningún cálculo). «Estimada» = siempre el plan del entrenador
+// (RPE objetivo × minutos previstos), aunque la sesión ya esté hecha; «Real» = solo lo que ha
+// registrado el deportista (RPE × minutos hechos; sin minutos, los previstos, como en cargaSesion).
+function cargaEstimadaReal(a, coefs){
+  const tipo = tipoDe(a), impacto = impactoEfectivo(tipo, a.impacto), coef = coeficiente(tipo, impacto, coefs);
+  if(tipo==='Descanso') return { tipo, impacto, est:{ rpe:null, mins:0, raw:0, w:0 }, real:{ rpe:null, mins:0, raw:0, w:0 }, registered:true, descanso:true };
+  const eR = numOrNull(a.rpeTarget), eM = numOrNull(a.duration);
+  const est = { rpe:eR, mins:eM, raw:(eR!=null && eM!=null) ? eR*eM : null };
+  est.w = est.raw==null ? null : Math.round(est.raw*coef*100)/100;
+  const registered = a.status==='completada' && numOrNull(a.rpe)!=null;
+  let real = null;
+  if(registered){
+    const rR = numOrNull(a.rpe), rM = numOrNull(a.durationDone) ?? eM;
+    real = { rpe:rR, mins:rM, raw:rM!=null ? rR*rM : null };
+    real.w = real.raw==null ? null : Math.round(real.raw*coef*100)/100;
+  }
+  return { tipo, impacto, est, real, registered };
+}
+function weekDetailChart(days){
+  const W = 340, H = 150, padL = 36, padB = 22, padT = 10, innerW = W-padL-6, innerH = H-padB-padT;
+  const max = Math.max(1, ...days.map(d=>Math.max(d.est.raw, d.real.raw)));
+  const nice = (()=>{ const p = Math.pow(10, Math.floor(Math.log10(max))); const m = max/p; return (m<=2?2:m<=5?5:10)*p; })();
+  const y = v=>padT + innerH - v/nice*innerH, base = padT+innerH, slot = innerW/7, bw = Math.max(5, (slot-8)/2);
+  const grid = [0, nice/2, nice].map(v=>`<line x1="${padL}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" class="ch-grid"/><text x="${padL-6}" y="${y(v)+3.5}" class="ch-axis" text-anchor="end">${v>=1000?(v/1000).toString().replace('.',',')+'k':v}</text>`).join('');
+  const bars = days.map((d,i)=>{
+    const x0 = padL + i*slot + 4;
+    const b = (x, v, cls)=>v>0 ? `<rect x="${x}" y="${y(v)}" width="${bw}" height="${base-y(v)}" rx="2" class="${cls}"/>` : '';
+    return `<g class="ch-hit"><title>${fmtDate(d.date)}\nEstimada ${fmtN(d.est.raw)} UA cruda · ${fmtN(d.est.w)} UA ponderada\nReal ${d.real.n ? fmtN(d.real.raw)+' UA cruda · '+fmtN(d.real.w)+' UA ponderada' : 'sin registrar'}</title>
+      ${b(x0, d.est.raw, 'ch-bar-est')}${b(x0+bw+2, d.real.raw, 'ch-bar-reg')}
+      <text x="${padL + i*slot + slot/2}" y="${H-6}" class="ch-axis ${d.date===todayISO()?'ch-axis-strong':''}" text-anchor="middle">${['L','M','X','J','V','S','D'][i]} ${Number(d.date.slice(8))}</text></g>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Carga de cada día: estimada y real">${grid}${bars}</svg>`;
+}
+function weekDetail(athId, monday, backToProgress){
+  const coefs = loadCfg().coefs, axis = loadCfg().axis, today = todayISO();
+  const dates = [0,1,2,3,4,5,6].map(i=>addDays(monday, i));
+  const sess = state.assignments.filter(a=>a.athleteId===athId && dates.includes(a.date));
+  const qs = state.qAssignments.filter(q=>q.athleteId===athId && dates.includes(q.date));
+  const ua = (v, unit)=>v==null ? '—' : fmtN(v)+(unit?' UA':'');
+  const pair = c=>`${ua(c.raw,true)} <small>cruda</small> · ${ua(c.w,true)} <small>pond.</small>`;
+  const days = dates.map(date=>{
+    const list = sess.filter(a=>a.date===date).map(a=>({ a, c:cargaEstimadaReal(a, coefs) }));
+    const est = { raw:0, w:0 }, real = { raw:0, w:0, n:0 };
+    let pend = 0;
+    list.forEach(({c})=>{ est.raw += c.est.raw||0; est.w += c.est.w||0; if(c.real){ real.raw += c.real.raw||0; real.w += c.real.w||0; real.n++; } else if(c.descanso){ real.n++; } else pend++; });
+    return { date, list, est, real, pend, qs: qs.filter(q=>q.date===date) };
+  });
+  const tot = days.reduce((t,d)=>({ er:t.er+d.est.raw, ew:t.ew+d.est.w, rr:t.rr+d.real.raw, rw:t.rw+d.real.w, pend:t.pend+d.pend }), { er:0, ew:0, rr:0, rw:0, pend:0 });
+  const sesHtml = ({a, c})=>{
+    const col = IMPACTO_COLOR[c.impacto] || 'var(--line-strong)';
+    const estTxt = c.descanso ? 'Descanso' : c.est.raw==null ? `Sin estimación${c.est.rpe==null?' (falta RPE objetivo)':''}${c.est.mins==null?' (faltan minutos)':''}` : `RPE ${fmtN(c.est.rpe)} × ${fmtN(c.est.mins)} min = ${pair(c.est)}`;
+    const realTxt = c.descanso ? '—' : c.real ? (c.real.raw==null ? `RPE ${fmtN(c.real.rpe)} · sin minutos` : `RPE ${fmtN(c.real.rpe)} × ${fmtN(c.real.mins)} min = ${pair(c.real)}`)
+      : `<span class="wd-pend">${a.date < today ? 'Sin registrar' : a.date===today ? 'Pendiente (hoy)' : 'Pendiente'}</span>`;
+    const dev = c.real && c.real.raw!=null && c.est.raw ? Math.round((c.real.raw-c.est.raw)/c.est.raw*100) : null;
+    return `<div class="wd-ses" style="--imp:${col}">
+      <div class="wd-ses-top"><b>${esc(a.templateName||'Sesión')}</b><span class="imp-chip" style="--imp:${col}">${esc(c.tipo)}${c.tipo==='Preparación Física'?' · '+esc(c.impacto):''}</span></div>
+      <div class="wd-line"><span>Estimada</span><div>${estTxt}</div></div>
+      <div class="wd-line"><span>Real</span><div>${realTxt}${dev!=null ? ` <small class="wd-dev">(${dev>=0?'+':''}${dev} % sobre lo estimado)</small>` : ''}</div></div>
+      ${a.athleteNotes ? `<div class="wd-note">💬 ${esc(a.athleteNotes)}</div>` : ''}
+    </div>`;
+  };
+  const qHtml = q=>{
+    if(q.type==='readiness'){
+      const r = readinessDe(q);
+      if(!r) return `<div class="wd-q"><b>Readiness</b> <span class="wd-pend">${q.status==='completada'?'incompleto':'sin responder'}</span></div>`;
+      return `<div class="wd-q"><b>Readiness: ${r.total}/30</b> ${readinessChip(r)}${r.banderas.length?` <span class="meta">⚑ ${esc(r.banderas.join(', '))}</span>`:''}
+        <ul class="wd-ans">${WELLNESS_Q.map(w=>`<li>${esc(w.q)}: <b>${esc(String(q.responses[w.k]))}</b></li>`).join('')}</ul>${q.decision && q.decision!=='Sin decidir' ? `<div class="meta">Tu decisión: ${esc(q.decision)}</div>` : ''}</div>`;
+    }
+    if(q.type==='rpe'){
+      if(q.status!=='completada') return `<div class="wd-q"><b>${esc(q.templateName||'RPE')}</b> <span class="wd-pend">sin responder</span></div>`;
+      return `<div class="wd-q"><b>${esc(q.templateName||'RPE')}</b><ul class="wd-ans">${(q.questions||[]).map(x=>{ const v = q.responses ? q.responses[x.id] : undefined; return `<li>${esc(x.text||'Pregunta')}: <b>${v===undefined||v===null||v==='' ? '—' : esc(String(v))}</b></li>`; }).join('')}</ul></div>`;
+    }
+    return '';
+  };
+  const dayHtml = d=>{
+    const qsH = d.qs.map(qHtml).filter(Boolean).join('');
+    const empty = !d.list.length && !qsH;
+    return `<div class="wd-day ${d.date===today?'is-today':''}">
+      <div class="wd-day-top"><b>${esc(fmtDate(d.date))}</b>${d.list.length ? `<span class="wd-day-tot">Estimada ${fmtN(d.est.raw)} · Real ${d.real.n ? fmtN(d.real.raw) : '—'} <small>UA cruda</small></span>` : ''}</div>
+      ${d.list.length ? `<div class="wd-day-sub">Ponderada: estimada ${fmtN(d.est.w)} · real ${d.real.n ? fmtN(d.real.w) : '—'} UA${d.pend ? ` · <span class="wd-pend">${d.pend} sin registrar</span>` : ''}</div>` : ''}
+      ${d.list.map(sesHtml).join('')}${qsH}
+      ${empty ? `<p class="meta">Sin sesiones ni cuestionarios: descanso.</p>` : ''}
+    </div>`;
+  };
+  const body = openSheet();
+  body.innerHTML = `<div class="card progress-card">
+    ${backToProgress ? `<button class="btn btn-ghost btn-sm" id="wdBack" style="margin-bottom:6px;">← Volver a ${esc(athleteName(athId))}</button>` : ''}
+    <h3 style="margin-bottom:2px;">Semana del ${esc(fmtDate(monday))} al ${esc(fmtDate(addDays(monday,6)))}</h3>
+    <div class="sub meta" style="margin-bottom:12px;">${esc(athleteName(athId))} · carga de cada día</div>
+    <div class="chart-box"><div class="ch-legend"><span><i class="est"></i>Estimada (tu plan)</span><span><i class="reg"></i>Real (registrada)</span></div>${weekDetailChart(days)}</div>
+    <div class="wd-tot">
+      <div><span>Estimada</span><b>${fmtN(tot.er)} <small>UA cruda</small></b><em>${fmtN(tot.ew)} UA ponderada</em></div>
+      <div><span>Real</span><b>${fmtN(tot.rr)} <small>UA cruda</small></b><em>${fmtN(tot.rw)} UA ponderada</em></div>
+      <div><span>Sin registrar</span><b>${tot.pend}</b><em>${tot.pend===1?'sesión':'sesiones'}</em></div>
+    </div>
+    <p class="meta" style="font-size:11.5px;margin:0 0 12px;">«Estimada» es siempre tu plan (RPE objetivo × minutos), aunque la sesión ya esté hecha; «Real», solo lo que ha registrado el deportista. Por eso no coincide con la gráfica de semanas, donde lo real sustituye a lo estimado. Tus cálculos usan la carga ${axis}.</p>
+    ${days.map(dayHtml).join('')}
+  </div>`;
+  const back = body.querySelector('#wdBack');
+  if(back) back.addEventListener('click', ()=>athleteProgress(athId));
+}
+
 function readinessChip(r){ return `<span class="rd-chip" style="--rd:${READINESS_COLOR[r.nivel]}">${r.nivel}</span>`; }
 // Gráfica de readiness (6-30) con las tres zonas de nivel de fondo
 function readinessChart(days){

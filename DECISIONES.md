@@ -66,3 +66,15 @@ compartido») y el sistema de carga en
   si también se limita).
 - Cambio de Supabase: `supabase/4-invitaciones-entrenador.sql`, que
   ejecuta Antonio poniendo su email en el paso 5.
+
+## 2026-12-24 — Carga día a día de cada semana
+
+- En «Carga», al pulsar una semana se ve la carga de cada día, estimada y
+  real, con las sesiones, el comentario del deportista y los cuestionarios
+  de readiness y de RPE de ese día.
+- Criterio de Antonio: «estimada» es siempre su plan (RPE objetivo ×
+  minutos previstos) aunque la sesión ya esté hecha, y «real» solo lo que
+  registra el deportista; así ve cuánto se desvía de lo planificado. Se
+  muestran las dos cargas, cruda y ponderada.
+- Es solo una vista: no cambia ningún cálculo ni ningún aviso de la
+  especificación.
