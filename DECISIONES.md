@@ -78,3 +78,18 @@ compartido») y el sistema de carga en
   muestran las dos cargas, cruda y ponderada.
 - Es solo una vista: no cambia ningún cálculo ni ningún aviso de la
   especificación.
+
+## 2026-12-24 — Tarjetas a elegir y readiness día a día en «Carga»
+
+- Cada entrenador elige qué tarjetas ve arriba de la ficha (y en qué
+  orden). Su elección se guarda en su cuenta (app_data `load-tiles`): le
+  sale igual en cualquier dispositivo y no cambia lo que ven los demás
+  entrenadores. Sin elegir, salen las cinco de antes.
+- Tarjetas disponibles: carga de la semana en curso, última semana
+  cerrada, carga de un día (estimada y real, con flechas), sesiones sin
+  registrar, monotonía de la semana en curso, ACWR hoy, readiness de un día
+  (con flechas), media de readiness de la semana (con flechas) y
+  cumplimiento 28 días.
+- Readiness: además de la gráfica de 28 días, una vista semana a semana
+  con la puntuación de cada día; al pulsar un día se ven sus 6 respuestas.
+- Solo muestran datos: no cambia ningún cálculo ni aviso.
