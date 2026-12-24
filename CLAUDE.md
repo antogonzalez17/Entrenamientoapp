@@ -273,7 +273,14 @@ varios entrenadores independientes, cada uno con su propio equipo.
 - Apartado «Carga» en el menú del entrenador (`renderLoadSection`): selector
   de deportista y su ficha «Progreso» dentro de la página. En móvil (<700px)
   las tablas de semanas y de readiness se ven como tarjetas (`.m-cards`;
-  la tabla es `.d-table`) y los avisos largos saltan de línea.
+  la tabla es `.d-table`) y los avisos largos saltan de línea. Al pulsar
+  una semana (tarjeta, fila o su barra en la gráfica) se abre
+  `weekDetail`: gráfica de 7 días (estimada discontinua / real roja) y
+  cada día con sus sesiones, comentario, readiness y cuestionario de RPE.
+  «Estimada» = siempre el plan (RPE objetivo × minutos), aunque la sesión
+  esté hecha; «Real» = solo lo registrado (`cargaEstimadaReal`; sin
+  minutos hechos, los previstos). Cruda y ponderada. Solo muestra: no
+  cambia ningún cálculo.
 - Panel: tabla «Estado del equipo»; ficha «Progreso» (`athleteProgress`)
   con gráficas SVG propias (`weeklyLoadChart` registrado/previsto,
   `acwrChart` 3 series con banda 0,8-1,5) y tabla de semanas; el historial
