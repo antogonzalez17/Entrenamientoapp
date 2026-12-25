@@ -1,0 +1,52 @@
+{
+  "catalogo": "AG Football Performance · ejercicios para la biblioteca de Entrenamientoapp",
+  "formato": 1,
+  "actualizado": "2026-12-25",
+  "valores_permitidos": {
+    "estado": ["borrador", "validada", "aprobada", "importada", "descartada"],
+    "pilar": ["MD", "Prevención/readaptación", "Visual/reto", "Informativo", "Biblioteca"],
+    "nivel": ["Iniciación", "Intermedio", "Avanzado"],
+    "youtube_visibilidad": ["público", "oculto", "privado"],
+    "video_madre_ubicacion": ["drive", "disco"],
+    "app_etiquetas": ["Fuerza", "Resistencia", "Velocidad", "Excéntrico", "Isométrico", "Concéntrico", "Dinámico", "Tren superior", "Tren inferior", "Full body", "Core", "Movilidad", "Técnica", "Otro"]
+  },
+  "plantilla_ficha": {
+    "id": "AGFP-0000",
+    "estado": "borrador",
+    "descripcion_antonio": "",
+    "nombre_es": "",
+    "nombre_en": "",
+    "pilar": "",
+    "zona_corporal": "",
+    "patron": "",
+    "objetivo": "",
+    "momento_md": null,
+    "material": [],
+    "nivel": "",
+    "dosis": "",
+    "claves_tecnicas": [],
+    "error_comun": "",
+    "progresion": "",
+    "regresion": "",
+    "precauciones": "",
+    "youtube_biblioteca": "",
+    "youtube_visibilidad": "",
+    "youtube_short": null,
+    "app_carpeta": "",
+    "app_etiquetas": [],
+    "video_madre": {
+      "ubicacion": "drive",
+      "ruta": "",
+      "archivado_el": null,
+      "copia_verificada": false
+    },
+    "validacion": {
+      "por": null,
+      "fecha": null,
+      "cambios": []
+    },
+    "aprobada_por_antonio": null,
+    "importada_el": null
+  },
+  "fichas": []
+}
