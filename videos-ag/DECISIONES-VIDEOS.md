@@ -125,3 +125,12 @@ trabajo compartido»).
   apunta a esa ruta genérica, sin datos personales.
 - Al vaciar al disco externo de 1 TB se copia, se verifica la copia y
   solo entonces se retira de `AG-FLUJO`, actualizando el catálogo.
+
+## 2026-12-26 — Carpeta por paquete en Drive
+- Antonio acepta una carpeta por paquete de vídeos en `AG-FLUJO`
+  (ejemplo: `AG-FLUJO/2026-12/dead-bug-variantes/` con vídeos de
+  biblioteca, short, guion y descripción juntos), en lugar de una
+  carpeta por ficha. La ruta de cada ficha en el catálogo apunta a
+  su archivo dentro del paquete.
+- El vídeo de biblioteca de AGFP-0003 muestra los dos lados
+  (un clip con cada mano, unidos en un solo vídeo).
