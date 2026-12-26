@@ -88,7 +88,7 @@
   },
   "fichas": [
     {
-      "estado": "validada",
+      "estado": "aprobada",
       "pilar": "Prevención/readaptación",
       "zona_corporal": "Lumbar/pelvis",
       "patron": "Control lumbopélvico / anti-extensión",
@@ -113,7 +113,7 @@
           "Vídeo madre: la ruta usa la carpeta de paquete «dead-bug-variantes/» y no «AGFP-0001/» como dice DECISIONES-VIDEOS.md. El archivo existe en Drive; decide Antonio si se acepta la carpeta por paquete y se apunta en las decisiones."
         ]
       },
-      "aprobada_por_antonio": null,
+      "aprobada_por_antonio": "2026-12-26",
       "importada_el": null,
       "id": "AGFP-0001",
       "descripcion_antonio": "El más sencillo, por el que se podría empezar: piernas flexionadas, manteniendo la tensión de la goma con las dos manos y los dos brazos, aguantar en isométrico sin movimiento ni de piernas ni de brazos, para controlar la fuerza del abdomen y el control respiratorio, inhalar y exhalar.",
@@ -143,7 +143,7 @@
       }
     },
     {
-      "estado": "validada",
+      "estado": "aprobada",
       "pilar": "Prevención/readaptación",
       "zona_corporal": "Lumbar/pelvis",
       "patron": "Control lumbopélvico / anti-extensión",
@@ -168,7 +168,7 @@
           "Vídeo madre: misma observación de la ruta por paquete que en AGFP-0001."
         ]
       },
-      "aprobada_por_antonio": null,
+      "aprobada_por_antonio": "2026-12-26",
       "importada_el": null,
       "id": "AGFP-0002",
       "descripcion_antonio": "Cogiendo la banda elástica con las dos manos, solo se mueven las piernas, alternadamente una pierna y otra.",
@@ -199,7 +199,7 @@
       }
     },
     {
-      "estado": "validada",
+      "estado": "aprobada",
       "pilar": "Prevención/readaptación",
       "zona_corporal": "Lumbar/pelvis",
       "patron": "Control lumbopélvico / anti-extensión y anti-rotación",
@@ -227,7 +227,7 @@
           "Vídeo madre: misma observación de la ruta por paquete que en AGFP-0001."
         ]
       },
-      "aprobada_por_antonio": null,
+      "aprobada_por_antonio": "2026-12-26",
       "importada_el": null,
       "id": "AGFP-0003",
       "descripcion_antonio": "Nivel avanzado: cogiendo la goma con una mano y el pie contrario dejándolo flexionado, se mueven solo pierna y mano contrarias. Hay un clip con cada mano; realizarlo por los dos lados.",
