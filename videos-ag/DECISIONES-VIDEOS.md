@@ -134,3 +134,32 @@ trabajo compartido»).
   su archivo dentro del paquete.
 - El vídeo de biblioteca de AGFP-0003 muestra los dos lados
   (un clip con cada mano, unidos en un solo vídeo).
+
+## 2026-12-26 — Importaciones hechas y botón «Catálogo AG» (tanda de enero)
+
+- Prueba con 1 ejercicio (AGFP-0001) por «Restaurar copia»: Antonio
+  confirma que aparece y que el vídeo se reproduce. Marcada `importada`.
+- Antonio pide un botón en la app para no depender de archivos. Claude lo
+  deja preparado para la **tanda de enero** (no publicado todavía):
+  - En Ejercicios, botón «📚 Catálogo AG», **solo para el responsable de
+    la app**; los demás entrenadores no lo ven.
+  - Lee este catálogo de la rama `videos-ag` en GitHub y muestra las
+    fichas `aprobada` (con fecha de Antonio) que aún no están en la
+    biblioteca. Se considera que ya está si coincide el código
+    (`ex_agfp0001`…), el vídeo o el nombre.
+  - Rechaza y explica: vídeo privado, etiquetas que no existen en la app,
+    carpeta distinta del pilar, enlace de YouTube no reconocido.
+    `borrador` y `validada` solo se cuentan como pendientes;
+    `descartada` se ignora.
+  - Una ficha `importada` que no esté en la biblioteca (borrada a mano)
+    sale desmarcada y con aviso.
+  - Antes de añadir descarga una copia de seguridad; solo añade; si falla
+    la conexión no cambia nada y se puede repetir.
+  - La app no escribe en GitHub: tras importar, Claude o Muse marcan las
+    fichas como `importada` en el catálogo.
+  - Hasta que se publique en enero, se sigue importando con el archivo
+    para «Restaurar copia».
+- **Para Muse:** el formato del catálogo no cambia. Importante para que el
+  botón funcione: `pilar` y `app_carpeta` iguales y escritos como en
+  `valores_permitidos`, etiquetas solo de `valores_permitidos.app_etiquetas`
+  y `aprobada_por_antonio` con fecha `AAAA-MM-DD`.
