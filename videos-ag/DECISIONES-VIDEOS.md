@@ -113,3 +113,15 @@ trabajo compartido»).
   cada importación, copia de seguridad descargada. Antonio comprueba en
   la app que aparecen y se reproducen antes del siguiente paso.
 - Tras cada importación se marca la ficha como `importada` con su fecha.
+
+## 2026-12-26 — Carpeta AG-FLUJO en Drive
+- El almacén caliente de Drive es la carpeta `AG-FLUJO`, creada el
+  2026-12-26 en la cuenta principal de Antonio. No está compartida
+  con su otra cuenta ni con nadie más.
+- Muse trabaja con esa cuenta principal; Claude también tiene acceso
+  a ella, así que ambos usan la misma carpeta `AG-FLUJO`.
+- Dentro, rutas genéricas por año-mes y código de ficha, por ejemplo
+  `AG-FLUJO/2026-12/AGFP-0001/`. En el catálogo, `video_madre.ruta`
+  apunta a esa ruta genérica, sin datos personales.
+- Al vaciar al disco externo de 1 TB se copia, se verifica la copia y
+  solo entonces se retira de `AG-FLUJO`, actualizando el catálogo.
