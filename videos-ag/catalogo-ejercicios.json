@@ -1,14 +1,52 @@
 {
   "catalogo": "AG Football Performance · ejercicios para la biblioteca de Entrenamientoapp",
   "formato": 1,
-  "actualizado": "2026-12-25",
+  "actualizado": "2026-12-26",
   "valores_permitidos": {
-    "estado": ["borrador", "validada", "aprobada", "importada", "descartada"],
-    "pilar": ["MD", "Prevención/readaptación", "Visual/reto", "Informativo", "Biblioteca"],
-    "nivel": ["Iniciación", "Intermedio", "Avanzado"],
-    "youtube_visibilidad": ["público", "oculto", "privado"],
-    "video_madre_ubicacion": ["drive", "disco"],
-    "app_etiquetas": ["Fuerza", "Resistencia", "Velocidad", "Excéntrico", "Isométrico", "Concéntrico", "Dinámico", "Tren superior", "Tren inferior", "Full body", "Core", "Movilidad", "Técnica", "Otro"]
+    "estado": [
+      "borrador",
+      "validada",
+      "aprobada",
+      "importada",
+      "descartada"
+    ],
+    "pilar": [
+      "MD",
+      "Prevención/readaptación",
+      "Visual/reto",
+      "Informativo",
+      "Biblioteca"
+    ],
+    "nivel": [
+      "Iniciación",
+      "Intermedio",
+      "Avanzado"
+    ],
+    "youtube_visibilidad": [
+      "público",
+      "oculto",
+      "privado"
+    ],
+    "video_madre_ubicacion": [
+      "drive",
+      "disco"
+    ],
+    "app_etiquetas": [
+      "Fuerza",
+      "Resistencia",
+      "Velocidad",
+      "Excéntrico",
+      "Isométrico",
+      "Concéntrico",
+      "Dinámico",
+      "Tren superior",
+      "Tren inferior",
+      "Full body",
+      "Core",
+      "Movilidad",
+      "Técnica",
+      "Otro"
+    ]
   },
   "plantilla_ficha": {
     "id": "AGFP-0000",
@@ -48,5 +86,151 @@
     "aprobada_por_antonio": null,
     "importada_el": null
   },
-  "fichas": []
+  "fichas": [
+    {
+      "estado": "borrador",
+      "pilar": "Prevención/readaptación",
+      "zona_corporal": "Lumbar/pelvis",
+      "patron": "Control lumbopélvico / anti-extensión",
+      "objetivo": "Control del abdomen y de la zona lumbar manteniendo caja torácica, lumbar y pelvis en posición",
+      "momento_md": null,
+      "material": [
+        "Banda elástica"
+      ],
+      "youtube_visibilidad": "público",
+      "youtube_short": "https://youtube.com/shorts/5cR8MNv5D7Q",
+      "app_carpeta": "Prevención/readaptación",
+      "validacion": {
+        "por": null,
+        "fecha": null,
+        "cambios": []
+      },
+      "aprobada_por_antonio": null,
+      "importada_el": null,
+      "id": "AGFP-0001",
+      "descripcion_antonio": "El más sencillo, por el que se podría empezar: piernas flexionadas, manteniendo la tensión de la goma con las dos manos y los dos brazos, aguantar en isométrico sin movimiento ni de piernas ni de brazos, para controlar la fuerza del abdomen y el control respiratorio, inhalar y exhalar.",
+      "nombre_es": "Dead bug isométrico con banda",
+      "nombre_en": "Isometric band dead bug",
+      "nivel": "Iniciación",
+      "dosis": "3 series de 20-30 s respirando (a validar)",
+      "claves_tecnicas": [
+        "Piernas flexionadas y tensión constante en la goma con las dos manos",
+        "Inhalar y exhalar sin perder la posición",
+        "Caja torácica, zona lumbar y pelvis mantienen la posición"
+      ],
+      "error_comun": "Perder la tensión de la banda o arquear la zona lumbar al respirar",
+      "progresion": "AGFP-0002 Dead bug con banda, solo piernas",
+      "regresion": "Acortar el tiempo de aguante manteniendo la respiración controlada",
+      "precauciones": "Sin dolor; si se pierde la posición, acortar la serie",
+      "youtube_biblioteca": "https://youtube.com/shorts/6B1fYW36S7Y",
+      "app_etiquetas": [
+        "Core",
+        "Isométrico",
+        "Técnica"
+      ],
+      "video_madre": {
+        "ubicacion": "drive",
+        "ruta": "AG-FLUJO/2026-12/dead-bug-variantes/AGFP-0001_dead_bug_isometrico_banda.mp4",
+        "archivado_el": null,
+        "copia_verificada": false
+      }
+    },
+    {
+      "estado": "borrador",
+      "pilar": "Prevención/readaptación",
+      "zona_corporal": "Lumbar/pelvis",
+      "patron": "Control lumbopélvico / anti-extensión",
+      "objetivo": "Control del abdomen y de la zona lumbar manteniendo caja torácica, lumbar y pelvis en posición",
+      "momento_md": null,
+      "material": [
+        "Banda elástica"
+      ],
+      "youtube_visibilidad": "público",
+      "youtube_short": "https://youtube.com/shorts/5cR8MNv5D7Q",
+      "app_carpeta": "Prevención/readaptación",
+      "validacion": {
+        "por": null,
+        "fecha": null,
+        "cambios": []
+      },
+      "aprobada_por_antonio": null,
+      "importada_el": null,
+      "id": "AGFP-0002",
+      "descripcion_antonio": "Cogiendo la banda elástica con las dos manos, solo se mueven las piernas, alternadamente una pierna y otra.",
+      "nombre_es": "Dead bug con banda, solo piernas",
+      "nombre_en": "Band dead bug, legs only",
+      "nivel": "Intermedio",
+      "dosis": "3 series de 6-8 repeticiones por lado (a validar)",
+      "claves_tecnicas": [
+        "Tensión constante en la banda con las dos manos",
+        "Mover alternadamente una pierna y otra",
+        "Pelvis quieta: caja torácica, lumbar y pelvis mantienen la posición"
+      ],
+      "error_comun": "Que la pelvis se mueva o la zona lumbar se arquee al extender la pierna",
+      "progresion": "AGFP-0003 Dead bug con banda, una mano",
+      "regresion": "AGFP-0001 Dead bug isométrico con banda",
+      "precauciones": "Acortar el recorrido si se pierde la posición; sin dolor",
+      "youtube_biblioteca": "https://youtube.com/shorts/oqdOxL8fI-0",
+      "app_etiquetas": [
+        "Core",
+        "Dinámico",
+        "Técnica"
+      ],
+      "video_madre": {
+        "ubicacion": "drive",
+        "ruta": "AG-FLUJO/2026-12/dead-bug-variantes/AGFP-0002_dead_bug_banda_solo_piernas.mp4",
+        "archivado_el": null,
+        "copia_verificada": false
+      }
+    },
+    {
+      "estado": "borrador",
+      "pilar": "Prevención/readaptación",
+      "zona_corporal": "Lumbar/pelvis",
+      "patron": "Control lumbopélvico / anti-extensión",
+      "objetivo": "Control del abdomen y de la zona lumbar manteniendo caja torácica, lumbar y pelvis en posición",
+      "momento_md": null,
+      "material": [
+        "Banda elástica"
+      ],
+      "youtube_visibilidad": "público",
+      "youtube_short": "https://youtube.com/shorts/5cR8MNv5D7Q",
+      "app_carpeta": "Prevención/readaptación",
+      "validacion": {
+        "por": null,
+        "fecha": null,
+        "cambios": []
+      },
+      "aprobada_por_antonio": null,
+      "importada_el": null,
+      "id": "AGFP-0003",
+      "descripcion_antonio": "Nivel avanzado: cogiendo la goma con una mano y el pie contrario dejándolo flexionado, se mueven solo pierna y mano contrarias. Hay un clip con cada mano; realizarlo por los dos lados.",
+      "nombre_es": "Dead bug con banda, una mano",
+      "nombre_en": "Single-arm band dead bug",
+      "nivel": "Avanzado",
+      "dosis": "3 series de 5-6 repeticiones por lado (a validar)",
+      "claves_tecnicas": [
+        "Un brazo mantiene la tensión de la goma",
+        "Brazo y pierna contrarias realizan el movimiento",
+        "El otro pie queda flexionado",
+        "Realizarlo por los dos lados"
+      ],
+      "error_comun": "Perder la tensión de la banda o rotar la pelvis al extender",
+      "progresion": "Aumentar tensión de la banda manteniendo la posición",
+      "regresion": "AGFP-0002 Dead bug con banda, solo piernas",
+      "precauciones": "Sin dolor; bajar un nivel si se pierde la posición",
+      "youtube_biblioteca": "https://youtube.com/shorts/24xqKdikkn0",
+      "app_etiquetas": [
+        "Core",
+        "Dinámico",
+        "Técnica"
+      ],
+      "video_madre": {
+        "ubicacion": "drive",
+        "ruta": "AG-FLUJO/2026-12/dead-bug-variantes/AGFP-0003_dead_bug_banda_una_mano.mp4",
+        "archivado_el": null,
+        "copia_verificada": false
+      }
+    }
+  ]
 }
