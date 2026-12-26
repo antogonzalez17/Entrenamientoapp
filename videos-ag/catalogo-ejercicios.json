@@ -101,9 +101,17 @@
       "youtube_short": "https://youtube.com/shorts/5cR8MNv5D7Q",
       "app_carpeta": "Prevención/readaptación",
       "validacion": {
-        "por": null,
-        "fecha": null,
-        "cambios": []
+        "por": "Claude Code",
+        "fecha": "2026-12-26",
+        "cambios": [
+          "Nombre ES/EN: sin cambios.",
+          "Dosis: quitar «(a validar)» y añadir descanso: «3 series de 20-30 s (unas 4-5 respiraciones lentas), descanso 30-45 s». Por qué: en isométrico de control la referencia más útil es respirar sin perder la posición, y la dosis debe incluir el descanso.",
+          "Error común: añadir «aguantar la respiración (apnea)». Por qué: es el error típico en isométricos, y la descripción de Antonio pone el foco en inhalar y exhalar.",
+          "Claves técnicas, progresión, regresión y precauciones: sin cambios.",
+          "Etiquetas: quitar «Técnica» y dejar «Core» + «Isométrico». Por qué: la regla acordada es etiquetas = patrón + cualidad, y «Técnica» no es ninguna de las dos.",
+          "Carpeta: sin cambios (Prevención/readaptación = pilar).",
+          "Vídeo madre: la ruta usa la carpeta de paquete «dead-bug-variantes/» y no «AGFP-0001/» como dice DECISIONES-VIDEOS.md. El archivo existe en Drive; decide Antonio si se acepta la carpeta por paquete y se apunta en las decisiones."
+        ]
       },
       "aprobada_por_antonio": null,
       "importada_el": null,
@@ -149,9 +157,17 @@
       "youtube_short": "https://youtube.com/shorts/5cR8MNv5D7Q",
       "app_carpeta": "Prevención/readaptación",
       "validacion": {
-        "por": null,
-        "fecha": null,
-        "cambios": []
+        "por": "Claude Code",
+        "fecha": "2026-12-26",
+        "cambios": [
+          "Nombre ES/EN: sin cambios.",
+          "Dosis: quitar «(a validar)» y añadir ritmo y descanso: «3 series de 6-8 repeticiones por lado, lentas (2-3 s al extender), descanso 45-60 s». Por qué: en control lumbopélvico la velocidad lenta es parte de la dosis; sin ella se suele compensar con la lumbar.",
+          "Claves técnicas: añadir «Extender la pierna solo hasta donde se mantenga la posición». Por qué: el rango lo marca el control de la pelvis, y conecta con el error común y la precaución.",
+          "Error común, progresión, regresión y precauciones: sin cambios.",
+          "Etiquetas: quitar «Técnica» y dejar «Core» + «Dinámico». Por qué: misma regla, patrón + cualidad.",
+          "Carpeta: sin cambios.",
+          "Vídeo madre: misma observación de la ruta por paquete que en AGFP-0001."
+        ]
       },
       "aprobada_por_antonio": null,
       "importada_el": null,
@@ -197,9 +213,20 @@
       "youtube_short": "https://youtube.com/shorts/5cR8MNv5D7Q",
       "app_carpeta": "Prevención/readaptación",
       "validacion": {
-        "por": null,
-        "fecha": null,
-        "cambios": []
+        "por": "Claude Code",
+        "fecha": "2026-12-26",
+        "cambios": [
+          "Nombre ES/EN: sin cambios.",
+          "Patrón: «Control lumbopélvico / anti-extensión y anti-rotación». Por qué: al sujetar la banda con una sola mano aparece una fuerza que intenta girar el tronco; es la diferencia principal con AGFP-0002.",
+          "Claves técnicas: aclarar el reparto, fiel a la descripción de Antonio: «La mano que sujeta la goma y el pie contrario se quedan quietos (pie flexionado); se mueven la otra mano y la otra pierna». Por qué: «el otro pie queda flexionado» se puede leer de dos maneras.",
+          "Dosis: quitar «(a validar)» y añadir descanso: «3 series de 5-6 repeticiones por lado, lentas, descanso 60 s».",
+          "Error común: añadir «girar el tronco hacia el lado de la banda». Por qué: es el fallo típico del trabajo a una mano (anti-rotación).",
+          "Progresión, regresión y precauciones: sin cambios.",
+          "Etiquetas: quitar «Técnica» y dejar «Core» + «Dinámico».",
+          "Carpeta: sin cambios.",
+          "Vídeo: la descripción dice que hay un clip con cada mano, pero la ficha tiene un solo enlace de biblioteca y en Drive hay un solo vídeo. Confirmar si ese vídeo muestra los dos lados; si no, decidir cuál va a la app.",
+          "Vídeo madre: misma observación de la ruta por paquete que en AGFP-0001."
+        ]
       },
       "aprobada_por_antonio": null,
       "importada_el": null,
