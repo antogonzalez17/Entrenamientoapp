@@ -88,7 +88,7 @@
   },
   "fichas": [
     {
-      "estado": "borrador",
+      "estado": "validada",
       "pilar": "Prevención/readaptación",
       "zona_corporal": "Lumbar/pelvis",
       "patron": "Control lumbopélvico / anti-extensión",
@@ -120,21 +120,20 @@
       "nombre_es": "Dead bug isométrico con banda",
       "nombre_en": "Isometric band dead bug",
       "nivel": "Iniciación",
-      "dosis": "3 series de 20-30 s respirando (a validar)",
+      "dosis": "3 series de 20-30 s (unas 4-5 respiraciones lentas), descanso 30-45 s",
       "claves_tecnicas": [
         "Piernas flexionadas y tensión constante en la goma con las dos manos",
         "Inhalar y exhalar sin perder la posición",
         "Caja torácica, zona lumbar y pelvis mantienen la posición"
       ],
-      "error_comun": "Perder la tensión de la banda o arquear la zona lumbar al respirar",
+      "error_comun": "Perder la tensión de la banda o arquear la zona lumbar al respirar; aguantar la respiración",
       "progresion": "AGFP-0002 Dead bug con banda, solo piernas",
       "regresion": "Acortar el tiempo de aguante manteniendo la respiración controlada",
       "precauciones": "Sin dolor; si se pierde la posición, acortar la serie",
       "youtube_biblioteca": "https://youtube.com/shorts/6B1fYW36S7Y",
       "app_etiquetas": [
         "Core",
-        "Isométrico",
-        "Técnica"
+        "Isométrico"
       ],
       "video_madre": {
         "ubicacion": "drive",
@@ -144,7 +143,7 @@
       }
     },
     {
-      "estado": "borrador",
+      "estado": "validada",
       "pilar": "Prevención/readaptación",
       "zona_corporal": "Lumbar/pelvis",
       "patron": "Control lumbopélvico / anti-extensión",
@@ -176,11 +175,12 @@
       "nombre_es": "Dead bug con banda, solo piernas",
       "nombre_en": "Band dead bug, legs only",
       "nivel": "Intermedio",
-      "dosis": "3 series de 6-8 repeticiones por lado (a validar)",
+      "dosis": "3 series de 6-8 repeticiones por lado, lentas (2-3 s al extender), descanso 45-60 s",
       "claves_tecnicas": [
         "Tensión constante en la banda con las dos manos",
         "Mover alternadamente una pierna y otra",
-        "Pelvis quieta: caja torácica, lumbar y pelvis mantienen la posición"
+        "Pelvis quieta: caja torácica, lumbar y pelvis mantienen la posición",
+        "Extender la pierna solo hasta donde se mantenga la posición"
       ],
       "error_comun": "Que la pelvis se mueva o la zona lumbar se arquee al extender la pierna",
       "progresion": "AGFP-0003 Dead bug con banda, una mano",
@@ -189,8 +189,7 @@
       "youtube_biblioteca": "https://youtube.com/shorts/oqdOxL8fI-0",
       "app_etiquetas": [
         "Core",
-        "Dinámico",
-        "Técnica"
+        "Dinámico"
       ],
       "video_madre": {
         "ubicacion": "drive",
@@ -200,10 +199,10 @@
       }
     },
     {
-      "estado": "borrador",
+      "estado": "validada",
       "pilar": "Prevención/readaptación",
       "zona_corporal": "Lumbar/pelvis",
-      "patron": "Control lumbopélvico / anti-extensión",
+      "patron": "Control lumbopélvico / anti-extensión y anti-rotación",
       "objetivo": "Control del abdomen y de la zona lumbar manteniendo caja torácica, lumbar y pelvis en posición",
       "momento_md": null,
       "material": [
@@ -235,22 +234,20 @@
       "nombre_es": "Dead bug con banda, una mano",
       "nombre_en": "Single-arm band dead bug",
       "nivel": "Avanzado",
-      "dosis": "3 series de 5-6 repeticiones por lado (a validar)",
+      "dosis": "3 series de 5-6 repeticiones por lado, lentas, descanso 60 s",
       "claves_tecnicas": [
         "Un brazo mantiene la tensión de la goma",
-        "Brazo y pierna contrarias realizan el movimiento",
-        "El otro pie queda flexionado",
+        "La mano que sujeta la goma y el pie contrario se quedan quietos; se mueven la otra mano y la otra pierna",
         "Realizarlo por los dos lados"
       ],
-      "error_comun": "Perder la tensión de la banda o rotar la pelvis al extender",
+      "error_comun": "Perder la tensión de la banda o rotar la pelvis al extender; girar el tronco hacia el lado de la banda",
       "progresion": "Aumentar tensión de la banda manteniendo la posición",
       "regresion": "AGFP-0002 Dead bug con banda, solo piernas",
       "precauciones": "Sin dolor; bajar un nivel si se pierde la posición",
       "youtube_biblioteca": "https://youtube.com/shorts/24xqKdikkn0",
       "app_etiquetas": [
         "Core",
-        "Dinámico",
-        "Técnica"
+        "Dinámico"
       ],
       "video_madre": {
         "ubicacion": "drive",
