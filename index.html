@@ -416,6 +416,14 @@
   .scale-opts.scale-big{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:8px;}
   .scale-big .scale-opt{min-height:52px;font-size:18px;font-weight:700;}
   .scale-legend{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--chalk-dim);margin-top:6px;}
+  /* Catálogo AG */
+  .ag-list{display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;}
+  .ag-item{display:grid;grid-template-columns:auto 88px 1fr;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;}
+  .ag-item img{width:88px;height:50px;object-fit:cover;border-radius:6px;background:var(--bg-panel-2);}
+  .ag-item > span{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .ag-item input{width:18px;height:18px;accent-color:var(--yellow);}
+  .ag-warn{color:var(--yellow);}
+  .ag-more{margin-top:10px;font-size:13px;} .ag-more ul, .ag-done{margin:6px 0 0;padding-left:18px;}
   /* Importar de YouTube */
   .yt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:46vh;overflow-y:auto;padding:2px;margin-bottom:12px;}
   .yt-item{position:relative;display:flex;flex-direction:column;gap:4px;margin:0;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg-panel-2);cursor:pointer;color:var(--chalk);}
@@ -2889,6 +2897,7 @@ function renderExercises(main){
     <div class="section-head">
       <div><h2>Ejercicios</h2><div class="sub">Tu biblioteca reutilizable</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span id="agCatSlot" style="display:contents;"></span>
         <button class="btn" id="ytImportBtn">▶ Importar de YouTube</button>
         <button class="btn btn-primary" id="addExBtn">+ Añadir ejercicio</button>
       </div>
@@ -2904,6 +2913,12 @@ function renderExercises(main){
   `;
   document.getElementById('addExBtn').addEventListener('click', ()=>exerciseForm());
   document.getElementById('ytImportBtn').addEventListener('click', ()=>youtubeImport());
+  checkAppAdmin().then(ok=>{
+    const slot = document.getElementById('agCatSlot');
+    if(!ok || !slot) return;
+    slot.innerHTML = '<button class="btn" id="agCatBtn">📚 Catálogo AG</button>';
+    slot.querySelector('#agCatBtn').addEventListener('click', agCatalogImport);
+  });
   wireFolderBar(main, 'exercises');
   const clearTags = document.getElementById('clearTags');
   if(clearTags) clearTags.addEventListener('click', ()=>{ exerciseFilterTags = []; renderExercises(main); });
@@ -3318,6 +3333,157 @@ function youtubeSettings(){
       const ok = await persist('youtube', true);
       if(!ok){ state.youtube = prev; btn.disabled = false; btn.textContent = 'Guardar y buscar vídeos'; toast('No se ha podido guardar. Revisa tu conexión.'); return; }
       youtubeImport();
+    });
+  });
+}
+
+/* ==================== CATÁLOGO AG (solo el responsable de la app) ==================== */
+// Lee las fichas de ejercicios que dejan Muse y Claude en la rama «videos-ag» del repositorio
+// (videos-ag/catalogo-ejercicios.json) y añade a la biblioteca las aprobadas por Antonio que aún
+// no tenga. Solo lo ve el responsable (is_app_admin). Solo AÑADE: no cambia ni borra nada.
+// El catálogo se trata como no fiable: se valida cada ficha y todo texto pasa por esc().
+const AG_CATALOG_URL = 'https://raw.githubusercontent.com/antogonzalez17/Entrenamientoapp/videos-ag/videos-ag/catalogo-ejercicios.json';
+const AG_FOLDER_IDS = { 'MD':'fld_agfp_md', 'Prevención/readaptación':'fld_agfp_prevencion', 'Visual/reto':'fld_agfp_visual', 'Informativo':'fld_agfp_informativo', 'Biblioteca':'fld_agfp_biblioteca' };
+let appAdminFor = null, appAdminVal = false;
+async function checkAppAdmin(){
+  if(view.role!=='coach') return false;
+  if(appAdminFor===view.coachId) return appAdminVal;
+  try{
+    const { data, error } = await sb.rpc('is_app_admin');
+    if(error){ console.error(error); return false; }
+    appAdminFor = view.coachId; appAdminVal = data===true; return appAdminVal;
+  }catch(e){ console.error(e); return false; }
+}
+const agStr = (v, max)=>typeof v==='string' ? v.trim().slice(0, max||600) : '';
+const agList = (v, max)=>Array.isArray(v) ? v.filter(x=>typeof x==='string' && x.trim()).map(x=>x.trim().slice(0, max||300)).slice(0, 20) : [];
+const agSinCodigo = t=>t.replace(/^AGFP-\d{4}\s+/, '').trim();
+// Comprueba una ficha y la convierte en ejercicio de la app. Devuelve {ex, vid} o {err}.
+function agFichaToExercise(f){
+  if(!bkIsObj(f)) return { err:'ficha dañada' };
+  const id = agStr(f.id, 20);
+  if(!/^AGFP-\d{4}$/.test(id)) return { err:'código de ficha no válido' };
+  const name = agStr(f.nombre_es, 120);
+  if(!name) return { err:'sin nombre en español' };
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(agStr(f.aprobada_por_antonio, 10))) return { err:'sin fecha de aprobación de Antonio' };
+  if(agStr(f.youtube_visibilidad)==='privado') return { err:'el vídeo es privado' };
+  const pilar = agStr(f.pilar, 60);
+  if(!AG_FOLDER_IDS[pilar]) return { err:'pilar no válido' };
+  if(agStr(f.app_carpeta, 60)!==pilar) return { err:'la carpeta no coincide con el pilar' };
+  const tags = agList(f.app_etiquetas, 40);
+  const badTags = tags.filter(t=>!TAG_OPTIONS.includes(t));
+  if(badTags.length) return { err:'etiquetas que no existen en la app: '+badTags.join(', ') };
+  const vid = youTubeId(agStr(f.youtube_biblioteca, 300));
+  if(!vid || !/^[A-Za-z0-9_-]{11}$/.test(vid)) return { err:'enlace de YouTube no reconocido' };
+  const lines = [
+    `${agStr(f.nombre_en, 120)} · ${id}`,
+    `Zona: ${agStr(f.zona_corporal)} · Patrón: ${agStr(f.patron)}`,
+    `Objetivo: ${agStr(f.objetivo)}`
+  ];
+  if(agStr(f.momento_md)) lines.push(`Momento MD: ${agStr(f.momento_md)}`);
+  lines.push(
+    `Material: ${agList(f.material).join(', ') || '—'} · Nivel: ${agStr(f.nivel, 40)}`,
+    `Dosis orientativa: ${agStr(f.dosis)}`,
+    'Claves técnicas:', ...agList(f.claves_tecnicas).map(c=>'- '+c),
+    `Error común: ${agStr(f.error_comun)}`,
+    `Progresión: ${agSinCodigo(agStr(f.progresion))}`,
+    `Regresión: ${agSinCodigo(agStr(f.regresion))}`,
+    `Precauciones: ${agStr(f.precauciones)}`
+  );
+  return { vid, code:id, pilar, ex:{ id:'ex_'+id.toLowerCase().replace('-',''), name, categories:tags, videoUrl:'https://www.youtube.com/watch?v='+vid, notes:lines.join('\n'), folderId:AG_FOLDER_IDS[pilar] } };
+}
+// Reparte las fichas: nuevas (para añadir), ya en la biblioteca, no válidas y pendientes de aprobar
+function agClassify(fichas, exercises){
+  const out = { add:[], have:[], bad:[], pending:0 };
+  const seen = new Set();
+  fichas.forEach(f=>{
+    const estado = bkIsObj(f) ? agStr(f.estado, 20) : '';
+    if(estado==='borrador' || estado==='validada'){ out.pending++; return; }
+    if(estado!=='aprobada' && estado!=='importada') return;   // descartada u otro: se ignora
+    const r = agFichaToExercise(f);
+    const label = bkIsObj(f) ? (agStr(f.id, 20)+' '+agStr(f.nombre_es, 120)).trim() : 'Ficha';
+    if(r.err){ out.bad.push({ label, err:r.err }); return; }
+    const inLib = exercises.some(e=>e && (e.id===r.ex.id || youTubeId(e.videoUrl)===r.vid || bkNorm(e.name)===bkNorm(r.ex.name)));
+    if(inLib){ out.have.push(r); return; }
+    if(seen.has(r.ex.id) || seen.has(r.vid) || seen.has(bkNorm(r.ex.name))){ out.bad.push({ label, err:'repetida en el catálogo' }); return; }
+    seen.add(r.ex.id); seen.add(r.vid); seen.add(bkNorm(r.ex.name));
+    r.wasImported = estado==='importada';
+    out.add.push(r);
+  });
+  return out;
+}
+async function agCatalogImport(){
+  openModal('Importar del catálogo AG', '<p class="meta">Leyendo el catálogo…</p>', async body=>{
+    let cat;
+    try{
+      const res = await fetch(AG_CATALOG_URL + '?t=' + Date.now(), { cache:'no-store' });
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const text = await res.text();
+      if(text.length > 5*1024*1024) throw new Error('demasiado grande');
+      cat = JSON.parse(text);
+      if(!bkIsObj(cat) || !Array.isArray(cat.fichas)) throw new Error('sin fichas');
+    }catch(e){
+      console.error(e);
+      body.innerHTML = `<p>No he podido leer el catálogo de GitHub.</p><p class="meta" style="margin-top:8px;">Revisa tu conexión e inténtalo otra vez. No se ha cambiado nada. <span class="meta">(Detalle técnico: ${esc(String(e.message||e).slice(0,120))})</span></p><div class="modal-actions"><button class="btn btn-primary" id="cancelBtn">Cerrar</button></div>`;
+      body.querySelector('#cancelBtn').addEventListener('click', closeModal);
+      return;
+    }
+    const c = agClassify(cat.fichas, state.exercises);
+    const sel = new Set(c.add.filter(r=>!r.wasImported).map(r=>r.ex.id));
+    const row = r=>`<label class="ag-item"><input type="checkbox" data-agid="${esc(r.ex.id)}" ${sel.has(r.ex.id)?'checked':''}>
+        <img src="https://img.youtube.com/vi/${r.vid}/mqdefault.jpg" alt="" loading="lazy">
+        <span><b>${esc(r.ex.name)}</b><span class="meta">${esc(r.code)} · ${esc(r.pilar)}${r.ex.categories.length ? ' · '+esc(r.ex.categories.join(', ')) : ''}</span>
+        ${r.wasImported ? '<span class="meta ag-warn">Marcada como importada en el catálogo, pero no está en tu biblioteca (¿la borraste?).</span>' : ''}</span></label>`;
+    body.innerHTML = `
+      <p class="meta" style="margin-bottom:10px;">Fichas aprobadas por ti que aún no están en tu biblioteca. Solo se añaden: no se cambia ni se borra nada. Antes se descarga una copia de seguridad.</p>
+      ${c.add.length ? `<div class="ag-list">${c.add.map(row).join('')}</div>` : '<p><b>No hay ejercicios nuevos para añadir.</b></p>'}
+      ${c.have.length ? `<details class="ag-more"><summary>Ya están en tu biblioteca (${c.have.length})</summary><ul>${c.have.map(r=>`<li>${esc(r.code)} ${esc(r.ex.name)}</li>`).join('')}</ul></details>` : ''}
+      ${c.bad.length ? `<details class="ag-more" open><summary>No se pueden importar (${c.bad.length})</summary><ul>${c.bad.map(b=>`<li>${esc(b.label)}: ${esc(b.err)}</li>`).join('')}</ul></details>` : ''}
+      ${c.pending ? `<p class="meta" style="margin-top:8px;">${c.pending} ficha${c.pending===1?'':'s'} pendiente${c.pending===1?'':'s'} de tu aprobación (no se importan).</p>` : ''}
+      <div class="modal-actions"><button class="btn" id="cancelBtn">Cancelar</button>${c.add.length ? '<button class="btn btn-primary" id="agGo"></button>' : ''}</div>`;
+    body.querySelector('#cancelBtn').addEventListener('click', closeModal);
+    const go = body.querySelector('#agGo');
+    if(!go) return;
+    const upd = ()=>{ go.disabled = !sel.size; go.textContent = sel.size ? `Descargar copia y añadir ${sel.size}` : 'Marca al menos uno'; };
+    body.querySelectorAll('[data-agid]').forEach(cb=>cb.addEventListener('change', ()=>{ const id = cb.getAttribute('data-agid'); if(cb.checked) sel.add(id); else sel.delete(id); upd(); }));
+    upd();
+    go.addEventListener('click', async ()=>{
+      go.disabled = true; go.textContent = 'Preparando copia…';
+      const fresh = await readCoachFresh();
+      if(!fresh.ok){
+        body.innerHTML = `<p>No he podido leer tu biblioteca actual (${esc(failsText(fresh.fails))}).</p><p class="meta" style="margin-top:8px;">Por seguridad no se ha añadido nada. Revisa tu conexión e inténtalo otra vez.</p><div class="modal-actions"><button class="btn btn-primary" id="cancelBtn">Cerrar</button></div>`;
+        body.querySelector('#cancelBtn').addEventListener('click', closeModal); return;
+      }
+      const backupName = backupFileName('athlete-performance-antes-de-importar');
+      downloadFile(backupName, JSON.stringify(buildBackup(fresh.data), null, 1), 'application/json');
+      await bkWaitVisible();
+      go.textContent = 'Añadiendo…';
+      // Se vuelve a comprobar con lo recién leído, por si se añadió algo desde otro dispositivo
+      const cur = fresh.data;
+      const now = agClassify(cat.fichas, cur.exercises).add.filter(r=>sel.has(r.ex.id));
+      const folders = cur.exerciseFolders.slice(), folderMap = {};
+      now.forEach(r=>{
+        if(folderMap[r.pilar]) return;
+        const f = folders.find(x=>x && bkNorm(x.name)===bkNorm(r.pilar));
+        if(f) folderMap[r.pilar] = f.id;
+        else { const nf = { id:AG_FOLDER_IDS[r.pilar], name:r.pilar }; folders.push(nf); folderMap[r.pilar] = nf.id; }
+      });
+      const newEx = now.map(r=>Object.assign({}, r.ex, { folderId:folderMap[r.pilar] }));
+      const save = (key, value)=>bkTry(async()=>{ const { error } = await sb.from('app_data').upsert({ coach_id:view.coachId, key, value }, { onConflict:'coach_id,key' }); return error || null; });
+      let err = null;
+      if(newEx.length && folders.length!==cur.exerciseFolders.length) err = await save('exercise-folders', folders);
+      if(!err && newEx.length) err = await save('exercises', cur.exercises.concat(newEx));
+      if(err){
+        body.innerHTML = `<h3 style="margin-bottom:8px;">No se han podido añadir</h3><p>Ha fallado la conexión al guardar. Tus ejercicios de antes siguen igual. Puedes repetirlo sin peligro: no se duplicará nada.</p><p class="meta" style="margin-top:8px;">Detalle técnico: ${esc(bkErrText(err))}</p><div class="modal-actions"><button class="btn btn-primary" id="cancelBtn">Cerrar</button></div>`;
+        body.querySelector('#cancelBtn').addEventListener('click', ()=>{ closeModal(); render(); }); return;
+      }
+      state.exercises = cur.exercises.concat(newEx); state.exerciseFolders = folders;
+      const codes = now.map(r=>r.code);
+      body.innerHTML = `<h3 style="margin-bottom:8px;">${newEx.length ? `${newEx.length} ejercicio${newEx.length===1?' añadido':'s añadidos'}` : 'No había nada nuevo'}</h3>
+        ${newEx.length ? `<ul class="ag-done">${now.map(r=>`<li>✓ ${esc(r.ex.name)} <span class="meta">(${esc(r.pilar)})</span></li>`).join('')}</ul>` : '<p class="meta">Ya estaban todos en tu biblioteca.</p>'}
+        <p class="meta" style="margin-top:8px;">Antes se descargó una copia de cómo estaba todo («${esc(backupName)}»). Comprueba en Ejercicios que aparecen y que los vídeos se reproducen.</p>
+        ${codes.length ? `<p style="margin-top:8px;">Para el catálogo: pide a Claude o a Muse que marquen como importadas <b>${esc(codes.join(', '))}</b>.</p>` : ''}
+        <div class="modal-actions"><button class="btn btn-primary" id="cancelBtn">Cerrar</button></div>`;
+      body.querySelector('#cancelBtn').addEventListener('click', ()=>{ closeModal(); render(); });
     });
   });
 }

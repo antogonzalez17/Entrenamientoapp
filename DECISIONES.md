@@ -93,3 +93,18 @@ compartido») y el sistema de carga en
 - Readiness: además de la gráfica de 28 días, una vista semana a semana
   con la puntuación de cada día; al pulsar un día se ven sus 6 respuestas.
 - Solo muestran datos: no cambia ningún cálculo ni aviso.
+
+## 2026-12-24 — Publicaciones agrupadas
+
+- Netlify ha llegado al límite de su saldo mensual gratuito. Antonio
+  decide esperar al mes nuevo y, desde ahora, juntar los cambios de la app
+  en una sola pull request por tanda, para gastar una sola publicación.
+
+## 2026-12-26 — Botón «Catálogo AG» en Ejercicios
+
+- Detalle en `videos-ag/DECISIONES-VIDEOS.md` (rama `videos-ag`). Para
+  no depender de archivos de importación, Antonio pide un botón que lea el
+  catálogo de la rama `videos-ag` y añada a su biblioteca las fichas
+  aprobadas que falten. Solo lo ve el responsable de la app; los demás
+  entrenadores no. Solo añade, con copia de seguridad previa. Va en la
+  tanda de enero.
