@@ -88,7 +88,7 @@
   },
   "fichas": [
     {
-      "estado": "aprobada",
+      "estado": "importada",
       "pilar": "Prevención/readaptación",
       "zona_corporal": "Lumbar/pelvis",
       "patron": "Control lumbopélvico / anti-extensión",
@@ -114,7 +114,7 @@
         ]
       },
       "aprobada_por_antonio": "2026-12-26",
-      "importada_el": null,
+      "importada_el": "2026-12-26",
       "id": "AGFP-0001",
       "descripcion_antonio": "El más sencillo, por el que se podría empezar: piernas flexionadas, manteniendo la tensión de la goma con las dos manos y los dos brazos, aguantar en isométrico sin movimiento ni de piernas ni de brazos, para controlar la fuerza del abdomen y el control respiratorio, inhalar y exhalar.",
       "nombre_es": "Dead bug isométrico con banda",
