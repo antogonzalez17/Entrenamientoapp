@@ -214,3 +214,8 @@ trabajo compartido»).
   biblioteca (cada entrenador pone las suyas). En el catálogo se siguen
   usando igual: están en `valores_permitidos.app_etiquetas` y la
   importación los acepta.
+- Antonio (2026-12-27): etiquetas de tipo de fuerza escritas completas,
+  **Low Force, High Force, Fast Force, Long Force**, solo para su
+  biblioteca. Ya están en `valores_permitidos.app_etiquetas`. En el
+  nombre del ejercicio va la forma corta: «Sentadilla pesada (High)».
+  Ver `videos-ag/CHULETA-CLASIFICACION.md`.

@@ -51,6 +51,10 @@
       "MIIT",
       "HIIT",
       "HIIT+",
+      "Low Force",
+      "High Force",
+      "Fast Force",
+      "Long Force",
       "Otro"
     ],
     "app_carpeta": [

@@ -24,7 +24,7 @@ El tipo de fuerza se decide al grabar, no al clasificar: el mismo ejercicio con 
 ## Etiquetas y nombre
 
 - **Carpeta** = bloque / énfasis de la fuerza.
-- **Etiquetas** = tipo de fuerza (Low / High / Fast / Long) + zona + cualidad fina.
+- **Etiquetas** = tipo de fuerza (escrito completo: Low Force / High Force / Fast Force / Long Force) + zona + cualidad fina.
 - **Resistencia:** etiquetas LISS, LICT, MICT, MIIT, HIIT, HIIT+ (solo en el catálogo de Antonio; si crea un ejercicio a mano, escribir la etiqueta en «Añadir otra categoría»).
 - **Nombre** = ejercicio + intención, p. ej. «Sentadilla tempo excéntrica (Low)» frente a «Sentadilla pesada (High)».
 - El pilar de contenido y el objetivo van en las notas de la ficha, no en la carpeta.
@@ -34,18 +34,18 @@ El tipo de fuerza se decide al grabar, no al clasificar: el mismo ejercicio con 
 
 | Lo que grabas | Nombre en la app | Carpeta | Etiquetas |
 |---|---|---|---|
-| Dead bug isométrico con banda | Dead bug isométrico con banda (Low) | Fundamentos · Control y activación | Core, Isométrico, Low |
-| Sentadilla tempo 3-1-1, carga ligera | Sentadilla tempo excéntrica (Low) | Fuerza excéntrica | Tren inferior, Excéntrico, Low |
-| Sentadilla pesada, 3 repeticiones | Sentadilla pesada (High) | Fuerza principal | Tren inferior, Dinámico, High |
-| Nórdicos excéntricos | Nórdico excéntrico (High) | Fuerza excéntrica | Tren inferior, Excéntrico, High |
-| Iso-hold de sóleo en pared | Iso-hold sóleo (Low) | Fuerza isométrica | Tren inferior, Isométrico, Low |
-| Drop-catch con carga, pausa | Drop-catch pausa (High) | Fuerza isométrica | Tren inferior, Isométrico, High |
-| Salto con contramovimiento | CMJ (Fast) | Jump & Throw | Tren inferior, Dinámico, Fast |
-| Aceleración 10 m con trineo ligero | Aceleración 10 m (Fast) | Velocidad Short | Velocidad, Fast |
-| Sprint 40 m lanzado | Sprint 40 m (Fast) | Velocidad Long | Velocidad, Fast |
-| Intervalos 30 s / 30 s en bici | Intervalos cortos bici (Long) | Resistencia | HIIT, Long |
-| Rodaje continuo suave 30 min | Continuo suave (Long) | Resistencia | LISS, Long |
-| Juego de reacción con compañero | Reacción con compañero | Play | Dinámico, Fast |
+| Dead bug isométrico con banda | Dead bug isométrico con banda (Low) | Fundamentos · Control y activación | Core, Isométrico, Low Force |
+| Sentadilla tempo 3-1-1, carga ligera | Sentadilla tempo excéntrica (Low) | Fuerza excéntrica | Tren inferior, Excéntrico, Low Force |
+| Sentadilla pesada, 3 repeticiones | Sentadilla pesada (High) | Fuerza principal | Tren inferior, Dinámico, High Force |
+| Nórdicos excéntricos | Nórdico excéntrico (High) | Fuerza excéntrica | Tren inferior, Excéntrico, High Force |
+| Iso-hold de sóleo en pared | Iso-hold sóleo (Low) | Fuerza isométrica | Tren inferior, Isométrico, Low Force |
+| Drop-catch con carga, pausa | Drop-catch pausa (High) | Fuerza isométrica | Tren inferior, Isométrico, High Force |
+| Salto con contramovimiento | CMJ (Fast) | Jump & Throw | Tren inferior, Dinámico, Fast Force |
+| Aceleración 10 m con trineo ligero | Aceleración 10 m (Fast) | Velocidad Short | Velocidad, Fast Force |
+| Sprint 40 m lanzado | Sprint 40 m (Fast) | Velocidad Long | Velocidad, Fast Force |
+| Intervalos 30 s / 30 s en bici | Intervalos cortos bici (Long) | Resistencia | HIIT, Long Force |
+| Rodaje continuo suave 30 min | Continuo suave (Long) | Resistencia | LISS, Long Force |
+| Juego de reacción con compañero | Reacción con compañero | Play | Dinámico, Fast Force |
 
 ## Estado
 
@@ -53,9 +53,10 @@ El tipo de fuerza se decide al grabar, no al clasificar: el mismo ejercicio con 
 - Lunes 28 por la tarde: revisión de vistas del short de dead bug a las 48 h.
 - Pilares sin tocar: MD, visual/reto e informativo. Si toca prevención, rotar zona (rodilla o tobillo, no repetir lumbar).
 
-## Pendiente (nota de Claude Code, 2026-12-27)
+## Etiquetas de tipo de fuerza (decidido por Antonio, 2026-12-27)
 
-Las etiquetas **Low, High, Fast y Long** todavía **no** están permitidas en
-el catálogo ni en la app: una ficha que las lleve se rechazaría al
-importar. Falta el OK de Antonio para añadirlas (y cómo escribirlas).
-Los 3 dead bugs ya importados no llevan la etiqueta «Low».
+Se escriben completas: **Low Force, High Force, Fast Force, Long Force**.
+Son solo de la biblioteca de Antonio (las trae el catálogo), como los
+métodos de Resistencia. En el nombre del ejercicio se mantiene la forma
+corta entre paréntesis: «Sentadilla pesada (High)». Los 3 dead bugs ya
+importados no llevan esta etiqueta: si la quiere, Antonio la añade a mano.
