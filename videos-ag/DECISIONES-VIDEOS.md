@@ -188,3 +188,21 @@ trabajo compartido»).
   activación». La 0001 ya importada la mueve Antonio de carpeta
   en la app; el archivo de importación de 0002 y 0003 debe nacer
   ya con la carpeta nueva.
+
+## 2026-12-27 — Correcciones a la entrada anterior (Claude Code, con OK de Antonio)
+
+- **Etiquetas de Resistencia: los 6 métodos Long Force exactos** de la
+  especificación (sección 4): `LISS`, `LICT`, `MICT`, `MIIT`, `HIIT`,
+  `HIIT+`. **No** «HIIT corto, HIIT largo, Continuo, RSA»: así lo dice el
+  documento de Antonio (`videos-ag/ESTRUCTURA-CARPETAS.md`, «ningún
+  método queda fuera», sin submétodos ni intensidades fusionadas). Ya
+  están en `valores_permitidos.app_etiquetas` del catálogo.
+- Antonio decide que esas 6 etiquetas sean **de serie para todos los
+  entrenadores** en la app (cambio de la app en la tanda de enero).
+- AGFP-0002 y 0003 **ya estaban importadas** (2026-12-27) en la carpeta
+  «Prevención/readaptación», igual que la 0001. Para pasar los 3 dead
+  bugs a la carpeta nueva basta con que Antonio **renombre esa carpeta**
+  en la app a «Fundamentos · Control y activación» (solo tiene esos 3).
+- El botón «📚 Catálogo AG» (tanda de enero) se adapta: `app_carpeta`
+  debe ser una de las 11 carpetas y ya no tiene que coincidir con el pilar.
+- Documento de referencia guardado en `videos-ag/ESTRUCTURA-CARPETAS.md`.
