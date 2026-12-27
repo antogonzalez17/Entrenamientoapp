@@ -176,8 +176,9 @@ varios entrenadores independientes, cada uno con su propio equipo.
   una carpeta con ese nombre, se usa), etiquetas existentes y la ficha en
   las notas; descarga antes una copia, solo añade y valida cada ficha
   (privado, etiquetas inventadas, carpeta fuera de las 11, sin aprobación
-  → no). Etiquetas de serie (`TAG_OPTIONS`): incluyen los 6 métodos Long
-  Force (LISS, LICT, MICT, MIIT, HIIT, HIIT+), creador de sesiones por bloques con nombre (cada bloque agrupa
+  → no). Además de las de serie (`TAG_OPTIONS`), el catálogo acepta los
+  6 métodos Long Force (`AG_EXTRA_TAGS`: LISS, LICT, MICT, MIIT, HIIT,
+  HIIT+), que solo usa Antonio; no son de serie para los demás, creador de sesiones por bloques con nombre (cada bloque agrupa
   varios ejercicios, que pueden agruparse en superseries: `blk.supersets`
   = [{id, rounds, rest}] y cada ejercicio de la superserie lleva
   `supersetId`; sus series se rellenan con las rondas pero se pueden cambiar

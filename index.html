@@ -931,7 +931,7 @@ let coachInviteCode = null; // código de un solo uso de ?invite=coach&code=…
 
 function uid(p){ return p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
-const TAG_OPTIONS = ['Fuerza','Resistencia','Velocidad','Excéntrico','Isométrico','Concéntrico','Dinámico','Tren superior','Tren inferior','Full body','Core','Movilidad','Técnica','LISS','LICT','MICT','MIIT','HIIT','HIIT+','Otro'];
+const TAG_OPTIONS = ['Fuerza','Resistencia','Velocidad','Excéntrico','Isométrico','Concéntrico','Dinámico','Tren superior','Tren inferior','Full body','Core','Movilidad','Técnica','Otro'];
 
 function migrateBlocks(blocks){
   if(!blocks || !blocks.length) return [];
@@ -3347,6 +3347,9 @@ const AG_CATALOG_URL = 'https://raw.githubusercontent.com/antogonzalez17/Entrena
 const AG_FOLDER_IDS = { 'Fundamentos · Respiración':'fld_agfp_fund_resp', 'Fundamentos · Movilidad':'fld_agfp_fund_mov', 'Fundamentos · Control y activación':'fld_agfp_fund_control',
   'Velocidad Short':'fld_agfp_vel_short', 'Velocidad Long':'fld_agfp_vel_long', 'Jump & Throw':'fld_agfp_jump_throw', 'Fuerza principal':'fld_agfp_fza_principal',
   'Fuerza isométrica':'fld_agfp_fza_iso', 'Fuerza excéntrica':'fld_agfp_fza_exc', 'Resistencia':'fld_agfp_resistencia', 'Play':'fld_agfp_play' };
+// Etiquetas que solo usa el catálogo de Antonio (no son de serie para los demás entrenadores):
+// los 6 métodos Long Force de la especificación.
+const AG_EXTRA_TAGS = LONG_FORCE.filter(m=>m!=='Sin trabajo Long Force');
 let appAdminFor = null, appAdminVal = false;
 async function checkAppAdmin(){
   if(view.role!=='coach') return false;
@@ -3373,7 +3376,7 @@ function agFichaToExercise(f){
   const carpeta = agStr(f.app_carpeta, 60);
   if(!AG_FOLDER_IDS[carpeta]) return { err:'carpeta que no es de las 11 acordadas' };
   const tags = agList(f.app_etiquetas, 40);
-  const badTags = tags.filter(t=>!TAG_OPTIONS.includes(t));
+  const badTags = tags.filter(t=>!TAG_OPTIONS.includes(t) && !AG_EXTRA_TAGS.includes(t));
   if(badTags.length) return { err:'etiquetas que no existen en la app: '+badTags.join(', ') };
   const vid = youTubeId(agStr(f.youtube_biblioteca, 300));
   if(!vid || !/^[A-Za-z0-9_-]{11}$/.test(vid)) return { err:'enlace de YouTube no reconocido' };

@@ -118,5 +118,6 @@ compartido») y el sistema de carga en
   excéntrica, Resistencia y Play. Sustituye la regla «carpeta = pilar»: el
   pilar queda solo para YouTube. No cambia la especificación ni la carga.
 - Los 6 métodos Long Force de la especificación (LISS, LICT, MICT, MIIT,
-  HIIT, HIIT+) pasan a ser etiquetas de serie de la app para todos los
-  entrenadores. Se usan sobre todo en la carpeta Resistencia.
+  HIIT, HIIT+) son etiquetas **solo para la biblioteca de Antonio** (las
+  trae su catálogo), no de serie para los demás entrenadores. Primero se
+  decidió «para todos» y Antonio lo cambió el mismo día.
