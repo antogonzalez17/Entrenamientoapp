@@ -143,7 +143,7 @@
       }
     },
     {
-      "estado": "aprobada",
+      "estado": "importada",
       "pilar": "Prevención/readaptación",
       "zona_corporal": "Lumbar/pelvis",
       "patron": "Control lumbopélvico / anti-extensión",
@@ -169,7 +169,7 @@
         ]
       },
       "aprobada_por_antonio": "2026-12-26",
-      "importada_el": null,
+      "importada_el": "2026-12-27",
       "id": "AGFP-0002",
       "descripcion_antonio": "Cogiendo la banda elástica con las dos manos, solo se mueven las piernas, alternadamente una pierna y otra.",
       "nombre_es": "Dead bug con banda, solo piernas",
@@ -199,7 +199,7 @@
       }
     },
     {
-      "estado": "aprobada",
+      "estado": "importada",
       "pilar": "Prevención/readaptación",
       "zona_corporal": "Lumbar/pelvis",
       "patron": "Control lumbopélvico / anti-extensión y anti-rotación",
@@ -228,7 +228,7 @@
         ]
       },
       "aprobada_por_antonio": "2026-12-26",
-      "importada_el": null,
+      "importada_el": "2026-12-27",
       "id": "AGFP-0003",
       "descripcion_antonio": "Nivel avanzado: cogiendo la goma con una mano y el pie contrario dejándolo flexionado, se mueven solo pierna y mano contrarias. Hay un clip con cada mano; realizarlo por los dos lados.",
       "nombre_es": "Dead bug con banda, una mano",
