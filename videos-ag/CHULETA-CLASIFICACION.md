@@ -4,7 +4,7 @@ Cerrado con Antonio el 27 de diciembre de 2026, en línea con la metodología 1%
 
 ## La regla al grabar
 
-Por cada clip, decir: **ejercicio + tipo de fuerza (Low / High / Fast / Long) + énfasis**.
+Por cada clip, decir: **ejercicio + tipo de fuerza (Low Force / High Force / Fast Force / Long Force) + énfasis**.
 El tipo de fuerza se decide al grabar, no al clasificar: el mismo ejercicio con otra intención es otro vídeo y otra ficha.
 
 ## Carpetas (11)
@@ -24,9 +24,9 @@ El tipo de fuerza se decide al grabar, no al clasificar: el mismo ejercicio con 
 ## Etiquetas y nombre
 
 - **Carpeta** = bloque / énfasis de la fuerza.
-- **Etiquetas** = tipo de fuerza (escrito completo: Low Force / High Force / Fast Force / Long Force) + zona + cualidad fina.
+- **Etiquetas** = tipo de fuerza escrito completo (Low Force / High Force / Fast Force / Long Force) + zona + cualidad fina.
 - **Resistencia:** etiquetas LISS, LICT, MICT, MIIT, HIIT, HIIT+ (solo en el catálogo de Antonio; si crea un ejercicio a mano, escribir la etiqueta en «Añadir otra categoría»).
-- **Nombre** = ejercicio + intención, p. ej. «Sentadilla tempo excéntrica (Low)» frente a «Sentadilla pesada (High)».
+- **Nombre** = ejercicio + intención con la forma corta, p. ej. «Sentadilla tempo excéntrica (Low)» frente a «Sentadilla pesada (High)». La etiqueta, en cambio, se escribe completa: Low Force, High Force, Fast Force, Long Force.
 - El pilar de contenido y el objetivo van en las notas de la ficha, no en la carpeta.
 - Criterio rápido de fuerza: si el ejercicio **frena** como objetivo → Fuerza excéntrica; si **aguanta** una posición → Fuerza isométrica; si **mueve carga completa o produce** → Fuerza principal, con etiqueta Dinámico o Concéntrico.
 
@@ -50,7 +50,7 @@ El tipo de fuerza se decide al grabar, no al clasificar: el mismo ejercicio con 
 ## Estado
 
 - Primer lote cerrado: AGFP-0001, 0002 y 0003 (dead bug) importados en «Fundamentos · Control y activación».
-- Lunes 28 por la tarde: revisión de vistas del short de dead bug a las 48 h.
+- Mañana lunes 28 por la tarde: revisión de vistas del short de dead bug a las 48 h.
 - Pilares sin tocar: MD, visual/reto e informativo. Si toca prevención, rotar zona (rodilla o tobillo, no repetir lumbar).
 
 ## Etiquetas de tipo de fuerza (decidido por Antonio, 2026-12-27)
