@@ -108,3 +108,15 @@ compartido») y el sistema de carga en
   aprobadas que falten. Solo lo ve el responsable de la app; los demás
   entrenadores no. Solo añade, con copia de seguridad previa. Va en la
   tanda de enero.
+
+## 2026-12-27 — Carpetas de la biblioteca y etiquetas Long Force
+
+- Antonio fija 11 carpetas para la biblioteca de ejercicios (documento
+  `videos-ag/ESTRUCTURA-CARPETAS.md`, rama `videos-ag`): Fundamentos ·
+  Respiración / Movilidad / Control y activación, Velocidad Short,
+  Velocidad Long, Jump & Throw, Fuerza principal / isométrica /
+  excéntrica, Resistencia y Play. Sustituye la regla «carpeta = pilar»: el
+  pilar queda solo para YouTube. No cambia la especificación ni la carga.
+- Los 6 métodos Long Force de la especificación (LISS, LICT, MICT, MIIT,
+  HIIT, HIIT+) pasan a ser etiquetas de serie de la app para todos los
+  entrenadores. Se usan sobre todo en la carpeta Resistencia.

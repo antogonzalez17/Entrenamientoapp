@@ -171,9 +171,13 @@ varios entrenadores independientes, cada uno con su propio equipo.
   para el responsable de la app (`is_app_admin`, `agCatalogImport`): lee
   `videos-ag/catalogo-ejercicios.json` de la rama `videos-ag` en GitHub
   y añade las fichas aprobadas que no estén ya —mismo id `ex_agfp0001`,
-  mismo vídeo o mismo nombre—, con carpeta = pilar, etiquetas existentes y
-  la ficha en las notas; descarga antes una copia, solo añade y valida
-  cada ficha (privado, etiquetas inventadas, sin aprobación → no), creador de sesiones por bloques con nombre (cada bloque agrupa
+  mismo vídeo o mismo nombre—, con carpeta = `app_carpeta` (una de las 11
+  de `AG_FOLDER_IDS`, según `videos-ag/ESTRUCTURA-CARPETAS.md`; si ya hay
+  una carpeta con ese nombre, se usa), etiquetas existentes y la ficha en
+  las notas; descarga antes una copia, solo añade y valida cada ficha
+  (privado, etiquetas inventadas, carpeta fuera de las 11, sin aprobación
+  → no). Etiquetas de serie (`TAG_OPTIONS`): incluyen los 6 métodos Long
+  Force (LISS, LICT, MICT, MIIT, HIIT, HIIT+), creador de sesiones por bloques con nombre (cada bloque agrupa
   varios ejercicios, que pueden agruparse en superseries: `blk.supersets`
   = [{id, rounds, rest}] y cada ejercicio de la superserie lleva
   `supersetId`; sus series se rellenan con las rondas pero se pueden cambiar

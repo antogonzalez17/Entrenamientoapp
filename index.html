@@ -931,7 +931,7 @@ let coachInviteCode = null; // código de un solo uso de ?invite=coach&code=…
 
 function uid(p){ return p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
-const TAG_OPTIONS = ['Fuerza','Resistencia','Velocidad','Excéntrico','Isométrico','Concéntrico','Dinámico','Tren superior','Tren inferior','Full body','Core','Movilidad','Técnica','Otro'];
+const TAG_OPTIONS = ['Fuerza','Resistencia','Velocidad','Excéntrico','Isométrico','Concéntrico','Dinámico','Tren superior','Tren inferior','Full body','Core','Movilidad','Técnica','LISS','LICT','MICT','MIIT','HIIT','HIIT+','Otro'];
 
 function migrateBlocks(blocks){
   if(!blocks || !blocks.length) return [];
@@ -3343,7 +3343,10 @@ function youtubeSettings(){
 // no tenga. Solo lo ve el responsable (is_app_admin). Solo AÑADE: no cambia ni borra nada.
 // El catálogo se trata como no fiable: se valida cada ficha y todo texto pasa por esc().
 const AG_CATALOG_URL = 'https://raw.githubusercontent.com/antogonzalez17/Entrenamientoapp/videos-ag/videos-ag/catalogo-ejercicios.json';
-const AG_FOLDER_IDS = { 'MD':'fld_agfp_md', 'Prevención/readaptación':'fld_agfp_prevencion', 'Visual/reto':'fld_agfp_visual', 'Informativo':'fld_agfp_informativo', 'Biblioteca':'fld_agfp_biblioteca' };
+// Carpetas de la biblioteca (documento de Antonio, videos-ag/ESTRUCTURA-CARPETAS.md). El pilar es solo para YouTube.
+const AG_FOLDER_IDS = { 'Fundamentos · Respiración':'fld_agfp_fund_resp', 'Fundamentos · Movilidad':'fld_agfp_fund_mov', 'Fundamentos · Control y activación':'fld_agfp_fund_control',
+  'Velocidad Short':'fld_agfp_vel_short', 'Velocidad Long':'fld_agfp_vel_long', 'Jump & Throw':'fld_agfp_jump_throw', 'Fuerza principal':'fld_agfp_fza_principal',
+  'Fuerza isométrica':'fld_agfp_fza_iso', 'Fuerza excéntrica':'fld_agfp_fza_exc', 'Resistencia':'fld_agfp_resistencia', 'Play':'fld_agfp_play' };
 let appAdminFor = null, appAdminVal = false;
 async function checkAppAdmin(){
   if(view.role!=='coach') return false;
@@ -3357,6 +3360,7 @@ async function checkAppAdmin(){
 const agStr = (v, max)=>typeof v==='string' ? v.trim().slice(0, max||600) : '';
 const agList = (v, max)=>Array.isArray(v) ? v.filter(x=>typeof x==='string' && x.trim()).map(x=>x.trim().slice(0, max||300)).slice(0, 20) : [];
 const agSinCodigo = t=>t.replace(/^AGFP-\d{4}\s+/, '').trim();
+// La carpeta (app_carpeta) debe ser una de las 11; el pilar es solo de YouTube y no se usa aquí.
 // Comprueba una ficha y la convierte en ejercicio de la app. Devuelve {ex, vid} o {err}.
 function agFichaToExercise(f){
   if(!bkIsObj(f)) return { err:'ficha dañada' };
@@ -3366,9 +3370,8 @@ function agFichaToExercise(f){
   if(!name) return { err:'sin nombre en español' };
   if(!/^\d{4}-\d{2}-\d{2}$/.test(agStr(f.aprobada_por_antonio, 10))) return { err:'sin fecha de aprobación de Antonio' };
   if(agStr(f.youtube_visibilidad)==='privado') return { err:'el vídeo es privado' };
-  const pilar = agStr(f.pilar, 60);
-  if(!AG_FOLDER_IDS[pilar]) return { err:'pilar no válido' };
-  if(agStr(f.app_carpeta, 60)!==pilar) return { err:'la carpeta no coincide con el pilar' };
+  const carpeta = agStr(f.app_carpeta, 60);
+  if(!AG_FOLDER_IDS[carpeta]) return { err:'carpeta que no es de las 11 acordadas' };
   const tags = agList(f.app_etiquetas, 40);
   const badTags = tags.filter(t=>!TAG_OPTIONS.includes(t));
   if(badTags.length) return { err:'etiquetas que no existen en la app: '+badTags.join(', ') };
@@ -3389,7 +3392,7 @@ function agFichaToExercise(f){
     `Regresión: ${agSinCodigo(agStr(f.regresion))}`,
     `Precauciones: ${agStr(f.precauciones)}`
   );
-  return { vid, code:id, pilar, ex:{ id:'ex_'+id.toLowerCase().replace('-',''), name, categories:tags, videoUrl:'https://www.youtube.com/watch?v='+vid, notes:lines.join('\n'), folderId:AG_FOLDER_IDS[pilar] } };
+  return { vid, code:id, carpeta, ex:{ id:'ex_'+id.toLowerCase().replace('-',''), name, categories:tags, videoUrl:'https://www.youtube.com/watch?v='+vid, notes:lines.join('\n'), folderId:AG_FOLDER_IDS[carpeta] } };
 }
 // Reparte las fichas: nuevas (para añadir), ya en la biblioteca, no válidas y pendientes de aprobar
 function agClassify(fichas, exercises){
@@ -3431,7 +3434,7 @@ async function agCatalogImport(){
     const sel = new Set(c.add.filter(r=>!r.wasImported).map(r=>r.ex.id));
     const row = r=>`<label class="ag-item"><input type="checkbox" data-agid="${esc(r.ex.id)}" ${sel.has(r.ex.id)?'checked':''}>
         <img src="https://img.youtube.com/vi/${r.vid}/mqdefault.jpg" alt="" loading="lazy">
-        <span><b>${esc(r.ex.name)}</b><span class="meta">${esc(r.code)} · ${esc(r.pilar)}${r.ex.categories.length ? ' · '+esc(r.ex.categories.join(', ')) : ''}</span>
+        <span><b>${esc(r.ex.name)}</b><span class="meta">${esc(r.code)} · ${esc(r.carpeta)}${r.ex.categories.length ? ' · '+esc(r.ex.categories.join(', ')) : ''}</span>
         ${r.wasImported ? '<span class="meta ag-warn">Marcada como importada en el catálogo, pero no está en tu biblioteca (¿la borraste?).</span>' : ''}</span></label>`;
     body.innerHTML = `
       <p class="meta" style="margin-bottom:10px;">Fichas aprobadas por ti que aún no están en tu biblioteca. Solo se añaden: no se cambia ni se borra nada. Antes se descarga una copia de seguridad.</p>
@@ -3462,12 +3465,12 @@ async function agCatalogImport(){
       const now = agClassify(cat.fichas, cur.exercises).add.filter(r=>sel.has(r.ex.id));
       const folders = cur.exerciseFolders.slice(), folderMap = {};
       now.forEach(r=>{
-        if(folderMap[r.pilar]) return;
-        const f = folders.find(x=>x && bkNorm(x.name)===bkNorm(r.pilar));
-        if(f) folderMap[r.pilar] = f.id;
-        else { const nf = { id:AG_FOLDER_IDS[r.pilar], name:r.pilar }; folders.push(nf); folderMap[r.pilar] = nf.id; }
+        if(folderMap[r.carpeta]) return;
+        const f = folders.find(x=>x && bkNorm(x.name)===bkNorm(r.carpeta));
+        if(f) folderMap[r.carpeta] = f.id;
+        else { const nf = { id:AG_FOLDER_IDS[r.carpeta], name:r.carpeta }; folders.push(nf); folderMap[r.carpeta] = nf.id; }
       });
-      const newEx = now.map(r=>Object.assign({}, r.ex, { folderId:folderMap[r.pilar] }));
+      const newEx = now.map(r=>Object.assign({}, r.ex, { folderId:folderMap[r.carpeta] }));
       const save = (key, value)=>bkTry(async()=>{ const { error } = await sb.from('app_data').upsert({ coach_id:view.coachId, key, value }, { onConflict:'coach_id,key' }); return error || null; });
       let err = null;
       if(newEx.length && folders.length!==cur.exerciseFolders.length) err = await save('exercise-folders', folders);
@@ -3479,7 +3482,7 @@ async function agCatalogImport(){
       state.exercises = cur.exercises.concat(newEx); state.exerciseFolders = folders;
       const codes = now.map(r=>r.code);
       body.innerHTML = `<h3 style="margin-bottom:8px;">${newEx.length ? `${newEx.length} ejercicio${newEx.length===1?' añadido':'s añadidos'}` : 'No había nada nuevo'}</h3>
-        ${newEx.length ? `<ul class="ag-done">${now.map(r=>`<li>✓ ${esc(r.ex.name)} <span class="meta">(${esc(r.pilar)})</span></li>`).join('')}</ul>` : '<p class="meta">Ya estaban todos en tu biblioteca.</p>'}
+        ${newEx.length ? `<ul class="ag-done">${now.map(r=>`<li>✓ ${esc(r.ex.name)} <span class="meta">(${esc(r.carpeta)})</span></li>`).join('')}</ul>` : '<p class="meta">Ya estaban todos en tu biblioteca.</p>'}
         <p class="meta" style="margin-top:8px;">Antes se descargó una copia de cómo estaba todo («${esc(backupName)}»). Comprueba en Ejercicios que aparecen y que los vídeos se reproducen.</p>
         ${codes.length ? `<p style="margin-top:8px;">Para el catálogo: pide a Claude o a Muse que marquen como importadas <b>${esc(codes.join(', '))}</b>.</p>` : ''}
         <div class="modal-actions"><button class="btn btn-primary" id="cancelBtn">Cerrar</button></div>`;
