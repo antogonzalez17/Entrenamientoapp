@@ -42,8 +42,8 @@ solo organiza su contenido en carpetas de biblioteca.
 
 - La carpeta de la app (`app_carpeta` en el catálogo) es una de estas 11,
   escrita exactamente igual. El pilar queda solo para YouTube.
-- Los 6 métodos Long Force serán etiquetas de serie de la app para todos
-  los entrenadores (cambio de la app en la tanda de enero). Mientras
-  tanto ya se pueden usar en el catálogo.
+- Los 6 métodos Long Force son etiquetas **solo de la biblioteca de
+  Antonio** (las trae el catálogo); no son de serie para los demás
+  entrenadores, que ponen las suyas.
 - Un ejercicio va en una sola carpeta (así funciona la app); las
   etiquetas completan el resto.

@@ -209,3 +209,8 @@ trabajo compartido»).
 - Hecho (2026-12-27): Antonio ha renombrado en la app la carpeta
   «Prevención/readaptación» a «Fundamentos · Control y activación». Los 3
   dead bugs (AGFP-0001 a 0003) ya están en la carpeta nueva.
+- Cambio de Antonio (2026-12-27): los 6 métodos Long Force **no** serán
+  etiquetas de serie para todos los entrenadores; son solo de su
+  biblioteca (cada entrenador pone las suyas). En el catálogo se siguen
+  usando igual: están en `valores_permitidos.app_etiquetas` y la
+  importación los acepta.
