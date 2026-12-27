@@ -163,3 +163,28 @@ trabajo compartido»).
   botón funcione: `pilar` y `app_carpeta` iguales y escritos como en
   `valores_permitidos`, etiquetas solo de `valores_permitidos.app_etiquetas`
   y `aprobada_por_antonio` con fecha `AAAA-MM-DD`.
+
+## 2026-12-27 — Carpetas de la app según Human Ability
+- Sustituye la regla anterior de carpeta = pilar. Las carpetas de
+  ejercicios de la app siguen la metodología 1% de Antonio
+  Expósito / Human Ability:
+  1. Fundamentos · Respiración
+  2. Fundamentos · Movilidad
+  3. Fundamentos · Control y activación
+  4. Velocidad Short (aceleraciones, sprint cortos, CoD)
+  5. Velocidad Long (sprint largo lineal y multidireccional,
+     técnica de carrera)
+  6. Jump & Throw (saltos, pliometría, lanzamientos, balísticos)
+  7. Fuerza principal (fuerza clásica)
+  8. Fuerza isométrica
+  9. Fuerza excéntrica
+  10. Resistencia (una carpeta; el método va como etiqueta:
+      HIIT corto, HIIT largo, Continuo, RSA)
+  11. Play (juegos, reactividad, coordinación, agilidad con
+      decisión)
+- Etiquetas: zona y cualidad fina. Pilar de contenido y objetivo:
+  en las notas de la ficha, no como carpeta.
+- AGFP-0001 a 0003 (dead bug) van a «Fundamentos · Control y
+  activación». La 0001 ya importada la mueve Antonio de carpeta
+  en la app; el archivo de importación de 0002 y 0003 debe nacer
+  ya con la carpeta nueva.
