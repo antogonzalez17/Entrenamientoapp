@@ -206,3 +206,6 @@ trabajo compartido»).
 - El botón «📚 Catálogo AG» (tanda de enero) se adapta: `app_carpeta`
   debe ser una de las 11 carpetas y ya no tiene que coincidir con el pilar.
 - Documento de referencia guardado en `videos-ag/ESTRUCTURA-CARPETAS.md`.
+- Hecho (2026-12-27): Antonio ha renombrado en la app la carpeta
+  «Prevención/readaptación» a «Fundamentos · Control y activación». Los 3
+  dead bugs (AGFP-0001 a 0003) ya están en la carpeta nueva.
