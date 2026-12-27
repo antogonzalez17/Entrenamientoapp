@@ -1,7 +1,7 @@
 {
   "catalogo": "AG Football Performance · ejercicios para la biblioteca de Entrenamientoapp",
   "formato": 1,
-  "actualizado": "2026-12-26",
+  "actualizado": "2026-12-27",
   "valores_permitidos": {
     "estado": [
       "borrador",
@@ -46,6 +46,19 @@
       "Movilidad",
       "Técnica",
       "Otro"
+    ],
+    "app_carpeta": [
+      "Fundamentos · Respiración",
+      "Fundamentos · Movilidad",
+      "Fundamentos · Control y activación",
+      "Velocidad Short",
+      "Velocidad Long",
+      "Jump & Throw",
+      "Fuerza principal",
+      "Fuerza isométrica",
+      "Fuerza excéntrica",
+      "Resistencia",
+      "Play"
     ]
   },
   "plantilla_ficha": {
@@ -99,7 +112,7 @@
       ],
       "youtube_visibilidad": "público",
       "youtube_short": "https://youtube.com/shorts/5cR8MNv5D7Q",
-      "app_carpeta": "Prevención/readaptación",
+      "app_carpeta": "Fundamentos · Control y activación",
       "validacion": {
         "por": "Claude Code",
         "fecha": "2026-12-26",
@@ -154,7 +167,7 @@
       ],
       "youtube_visibilidad": "público",
       "youtube_short": "https://youtube.com/shorts/5cR8MNv5D7Q",
-      "app_carpeta": "Prevención/readaptación",
+      "app_carpeta": "Fundamentos · Control y activación",
       "validacion": {
         "por": "Claude Code",
         "fecha": "2026-12-26",
@@ -210,7 +223,7 @@
       ],
       "youtube_visibilidad": "público",
       "youtube_short": "https://youtube.com/shorts/5cR8MNv5D7Q",
-      "app_carpeta": "Prevención/readaptación",
+      "app_carpeta": "Fundamentos · Control y activación",
       "validacion": {
         "por": "Claude Code",
         "fecha": "2026-12-26",
