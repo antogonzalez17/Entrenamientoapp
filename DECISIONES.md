@@ -121,3 +121,6 @@ compartido») y el sistema de carga en
   HIIT, HIIT+) son etiquetas **solo para la biblioteca de Antonio** (las
   trae su catálogo), no de serie para los demás entrenadores. Primero se
   decidió «para todos» y Antonio lo cambió el mismo día.
+- Los 4 tipos de fuerza (Low Force, High Force, Fast Force, Long Force),
+  escritos completos, también son etiquetas solo de la biblioteca de
+  Antonio (chuleta `videos-ag/CHULETA-CLASIFICACION.md`).

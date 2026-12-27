@@ -3348,8 +3348,8 @@ const AG_FOLDER_IDS = { 'Fundamentos · Respiración':'fld_agfp_fund_resp', 'Fun
   'Velocidad Short':'fld_agfp_vel_short', 'Velocidad Long':'fld_agfp_vel_long', 'Jump & Throw':'fld_agfp_jump_throw', 'Fuerza principal':'fld_agfp_fza_principal',
   'Fuerza isométrica':'fld_agfp_fza_iso', 'Fuerza excéntrica':'fld_agfp_fza_exc', 'Resistencia':'fld_agfp_resistencia', 'Play':'fld_agfp_play' };
 // Etiquetas que solo usa el catálogo de Antonio (no son de serie para los demás entrenadores):
-// los 6 métodos Long Force de la especificación.
-const AG_EXTRA_TAGS = LONG_FORCE.filter(m=>m!=='Sin trabajo Long Force');
+// los 6 métodos Long Force de la especificación y los 4 tipos de fuerza (videos-ag/CHULETA-CLASIFICACION.md).
+const AG_EXTRA_TAGS = LONG_FORCE.filter(m=>m!=='Sin trabajo Long Force').concat(['Low Force','High Force','Fast Force','Long Force']);
 let appAdminFor = null, appAdminVal = false;
 async function checkAppAdmin(){
   if(view.role!=='coach') return false;
