@@ -94,6 +94,37 @@ compartido») y el sistema de carga en
   con la puntuación de cada día; al pulsar un día se ven sus 6 respuestas.
 - Solo muestran datos: no cambia ningún cálculo ni aviso.
 
+## 2026-12-24 — Publicaciones agrupadas
+
+- Netlify ha llegado al límite de su saldo mensual gratuito. Antonio
+  decide esperar al mes nuevo y, desde ahora, juntar los cambios de la app
+  en una sola pull request por tanda, para gastar una sola publicación.
+
+## 2026-12-26 — Botón «Catálogo AG» en Ejercicios
+
+- Detalle en `videos-ag/DECISIONES-VIDEOS.md` (rama `videos-ag`). Para
+  no depender de archivos de importación, Antonio pide un botón que lea el
+  catálogo de la rama `videos-ag` y añada a su biblioteca las fichas
+  aprobadas que falten. Solo lo ve el responsable de la app; los demás
+  entrenadores no. Solo añade, con copia de seguridad previa. Va en la
+  tanda de enero.
+
+## 2026-12-27 — Carpetas de la biblioteca y etiquetas Long Force
+
+- Antonio fija 11 carpetas para la biblioteca de ejercicios (documento
+  `videos-ag/ESTRUCTURA-CARPETAS.md`, rama `videos-ag`): Fundamentos ·
+  Respiración / Movilidad / Control y activación, Velocidad Short,
+  Velocidad Long, Jump & Throw, Fuerza principal / isométrica /
+  excéntrica, Resistencia y Play. Sustituye la regla «carpeta = pilar»: el
+  pilar queda solo para YouTube. No cambia la especificación ni la carga.
+- Los 6 métodos Long Force de la especificación (LISS, LICT, MICT, MIIT,
+  HIIT, HIIT+) son etiquetas **solo para la biblioteca de Antonio** (las
+  trae su catálogo), no de serie para los demás entrenadores. Primero se
+  decidió «para todos» y Antonio lo cambió el mismo día.
+- Los 4 tipos de fuerza (Low Force, High Force, Fast Force, Long Force),
+  escritos completos, también son etiquetas solo de la biblioteca de
+  Antonio (chuleta `videos-ag/CHULETA-CLASIFICACION.md`).
+
 ## 2027-01-02 — Arreglo del ping «Mantener Supabase activo»
 
 - El workflow que evita que Supabase pause el proyecto gratuito fallaba

@@ -170,7 +170,19 @@ varios entrenadores independientes, cada uno con su propio equipo.
   llave del entrenador trae todos los vídeos públicos de su canal, o los
   que pegue por enlace —sirve para los no listados—, y crea un ejercicio
   por vídeo con su título, carpeta y etiquetas; los ya importados salen
-  marcados como «Ya está en tu biblioteca»), creador de sesiones por bloques con nombre (cada bloque agrupa
+  marcados como «Ya está en tu biblioteca»; botón «📚 Catálogo AG», solo
+  para el responsable de la app (`is_app_admin`, `agCatalogImport`): lee
+  `videos-ag/catalogo-ejercicios.json` de la rama `videos-ag` en GitHub
+  y añade las fichas aprobadas que no estén ya —mismo id `ex_agfp0001`,
+  mismo vídeo o mismo nombre—, con carpeta = `app_carpeta` (una de las 11
+  de `AG_FOLDER_IDS`, según `videos-ag/ESTRUCTURA-CARPETAS.md`; si ya hay
+  una carpeta con ese nombre, se usa), etiquetas existentes y la ficha en
+  las notas; descarga antes una copia, solo añade y valida cada ficha
+  (privado, etiquetas inventadas, carpeta fuera de las 11, sin aprobación
+  → no). Además de las de serie (`TAG_OPTIONS`), el catálogo acepta los
+  6 métodos Long Force y los 4 tipos de fuerza (`AG_EXTRA_TAGS`: LISS,
+  LICT, MICT, MIIT, HIIT, HIIT+, Low Force, High Force, Fast Force, Long
+  Force), que solo usa Antonio; no son de serie para los demás, creador de sesiones por bloques con nombre (cada bloque agrupa
   varios ejercicios, que pueden agruparse en superseries: `blk.supersets`
   = [{id, rounds, rest}] y cada ejercicio de la superserie lleva
   `supersetId`; sus series se rellenan con las rondas pero se pueden cambiar
@@ -345,12 +357,17 @@ Reglas para cualquier IA que trabaje aquí:
    producto o de criterio, anótala con fecha en `DECISIONES.md`.
 7. **Pruebas**: si tocas el bloque «DOMINIO · CARGA», ejecuta
    `node tests/carga.test.js` y di el resultado en la pull request.
-8. **Base de datos**: los cambios de Supabase se guardan como SQL en la
+8. **Publicaciones agrupadas** (decidido por Antonio, 2026-12-24): cada
+   Merge gasta saldo de Netlify, así que los cambios de la app se juntan
+   en una sola pull request y no se abre hasta que Antonio diga que la
+   tanda está completa. Lo de vídeos va en la rama `videos-ag`, que no se
+   fusiona.
+9. **Base de datos**: los cambios de Supabase se guardan como SQL en la
    carpeta `supabase/` y los ejecuta Antonio a mano en el SQL Editor,
    con pasos numerados. Nunca pidas ni aceptes claves secretas por chat.
-9. **Fechas de calendario siempre en hora local**, nunca `toISOString()`
+10. **Fechas de calendario siempre en hora local**, nunca `toISOString()`
    para el día de una sesión. Todo texto de usuario pasa por `esc()`
    antes de pintarse en HTML.
-10. **No reescribas lo que funciona.** Esta app ya está en uso con
+11. **No reescribas lo que funciona.** Esta app ya está en uso con
     deportistas reales: cambios pequeños, revisables y reversibles.
 
