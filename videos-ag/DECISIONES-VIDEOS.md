@@ -227,3 +227,8 @@ trabajo compartido»).
   Ejercicios, no con archivos para «Restaurar copia».
 - Antonio ha creado a mano en la app las 11 carpetas, escritas igual que
   en `valores_permitidos.app_carpeta`. Las 10 nuevas están vacías.
+- Primera importación con el botón «📚 Catálogo AG» (2027-01-02):
+  AGFP-0004 a 0009 (sesión MD fuerza sin impacto), validadas, aprobadas e
+  importadas el mismo día. Antonio confirma que entran las 6 y que los
+  vídeos se reproducen. Pendiente: archivar los vídeos madre en Drive y
+  marcar `copia_verificada`.
