@@ -317,9 +317,18 @@
         "copia_verificada": false
       },
       "validacion": {
-        "por": null,
-        "fecha": null,
-        "cambios": []
+        "por": "Claude Code",
+        "fecha": "2027-01-02",
+        "cambios": [
+          "Nombre ES/EN, carpeta y momento MD: sin cambios. La carpeta «Fundamentos · Control y activación» es la correcta: es trabajo propioceptivo-visual-vestibular (PVV), como dice ESTRUCTURA-CARPETAS.md.",
+          "Dosis: sin cambios.",
+          "Claves técnicas: añadir «Rodilla ligeramente flexionada, no bloqueada». Por qué: con la rodilla bloqueada el ajuste se hace solo en la cadera y se pierde el trabajo de pie-tobillo, que es el objetivo.",
+          "Regresión: cambiar «Ojos abiertos» por «Quitar una restricción cada vez: primero oídos libres, después ojos abiertos». Por qué: son dos restricciones y se puede bajar de una en una; así hay un escalón intermedio.",
+          "Nivel: con ojos cerrados y oídos tapados a la vez, «Iniciación» puede quedarse alto para quien empieza. Propuesta: dejar «Iniciación» solo si se usa la regresión; si no, «Intermedio». Lo decide Antonio.",
+          "Error común, progresión y precauciones: sin cambios.",
+          "Etiquetas: sin cambios (Tren inferior + Isométrico + Low Force).",
+          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar."
+        ]
       },
       "aprobada_por_antonio": null,
       "importada_el": null
@@ -366,9 +375,16 @@
         "copia_verificada": false
       },
       "validacion": {
-        "por": null,
-        "fecha": null,
-        "cambios": []
+        "por": "Claude Code",
+        "fecha": "2027-01-02",
+        "cambios": [
+          "Nombre ES/EN, carpeta y momento MD: sin cambios.",
+          "Duda para Antonio: la abducción con la miniband, ¿se mantiene arriba (aguante) o se hacen aperturas? Si se mantiene, todo está bien; si son aperturas, añadir el número o el ritmo en la dosis y en las claves.",
+          "Claves técnicas: cambiar «Apoyo en codo y rodilla» por «Apoyo en codo (bajo el hombro) y rodilla de abajo». Por qué: el codo fuera de la línea del hombro es lo que suele dar molestias en el hombro, que es justo la precaución de la ficha.",
+          "Dosis, error común, progresión, regresión y precauciones: sin cambios.",
+          "Etiquetas: añadir «Tren inferior» → «Core, Tren inferior, Isométrico, Low Force». Por qué: el objetivo es glúteo medio y abducción de cadera (zona = cadera); con solo «Core», al filtrar por tren inferior no saldría.",
+          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar."
+        ]
       },
       "aprobada_por_antonio": null,
       "importada_el": null
@@ -415,9 +431,16 @@
         "copia_verificada": false
       },
       "validacion": {
-        "por": null,
-        "fecha": null,
-        "cambios": []
+        "por": "Claude Code",
+        "fecha": "2027-01-02",
+        "cambios": [
+          "Nombre ES/EN, carpeta y momento MD: sin cambios.",
+          "Objetivo: corregir. Dice «Sobrecargar sin riesgo cuádriceps y articulación de la rodilla, con la carga en la cadera», que se contradice con la descripción de Antonio (la tibia neutra pasa la carga a la cadera). Propuesta: «Fuerza isométrica de cadera y glúteo con menos carga sobre la rodilla». También quita «sin riesgo» (lenguaje prudente, sin promesas).",
+          "Claves técnicas: corregir «Tibia neutra: tobillo y rodilla a la misma altura» por «Tibia vertical: la rodilla justo encima del tobillo». Por qué: tobillo y rodilla nunca están a la misma altura; lo que define la tibia neutra es que la rodilla no pase por delante del tobillo.",
+          "Dosis, error común, progresión, regresión y precauciones: sin cambios.",
+          "Etiquetas: sin cambios.",
+          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar."
+        ]
       },
       "aprobada_por_antonio": null,
       "importada_el": null
@@ -462,9 +485,17 @@
         "copia_verificada": false
       },
       "validacion": {
-        "por": null,
-        "fecha": null,
-        "cambios": []
+        "por": "Claude Code",
+        "fecha": "2027-01-02",
+        "cambios": [
+          "Nombre ES/EN, carpeta y momento MD: sin cambios.",
+          "Dosis: añadir el ritmo de las aperturas, p. ej. «3 series de 30-45 s abriendo y cerrando a ritmo controlado (1 s abrir, 1 s cerrar), descanso 60 s». Por qué: si se abre rápido se pierde la posición iso, que es el error común de la ficha. El ritmo exacto lo fija Antonio.",
+          "Claves técnicas: añadir «La altura de la sentadilla no cambia al abrir y cerrar». Por qué: es la forma más fácil de comprobar que la iso se mantiene.",
+          "Duda para Antonio: ¿es contra la pared como la 0006 o libre? Si es contra la pared, añadir «Pared» al material.",
+          "Error común, progresión, regresión y precauciones: sin cambios.",
+          "Etiquetas: sin cambios (el trabajo principal es el aguante; las aperturas son el añadido).",
+          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar."
+        ]
       },
       "aprobada_por_antonio": null,
       "importada_el": null
@@ -507,9 +538,17 @@
         "copia_verificada": false
       },
       "validacion": {
-        "por": null,
-        "fecha": null,
-        "cambios": []
+        "por": "Claude Code",
+        "fecha": "2027-01-02",
+        "cambios": [
+          "Nombre ES/EN, carpeta y momento MD: sin cambios. «Fuerza isométrica» coincide con el ejemplo del sóleo de la chuleta.",
+          "Objetivo: quitar «sin riesgo» → «Isométrico de bajo impacto con buena activación y trabajo del complejo sóleo-gemelo». Por qué: lenguaje prudente, sin promesas.",
+          "Claves técnicas: aclarar qué talón: «Talón del pie delantero elevado y mantenido». Por qué: en una zancada el talón de atrás siempre está levantado; si no se dice, la ficha se puede leer mal. Antonio confirma cuál es viendo el vídeo.",
+          "Claves técnicas: añadir «Rodilla delantera en la línea del pie». Por qué: con el talón elevado la rodilla tiende a irse hacia dentro.",
+          "Dosis, error común, progresión, regresión y precauciones: sin cambios.",
+          "Etiquetas: sin cambios.",
+          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar."
+        ]
       },
       "aprobada_por_antonio": null,
       "importada_el": null
@@ -554,9 +593,18 @@
         "copia_verificada": false
       },
       "validacion": {
-        "por": null,
-        "fecha": null,
-        "cambios": []
+        "por": "Claude Code",
+        "fecha": "2027-01-02",
+        "cambios": [
+          "Nombre ES/EN, carpeta y momento MD: sin cambios. «Fuerza principal» + «Dinámico» es lo que dice la chuleta para mover carga completa; Low Force confirmado por Antonio.",
+          "Objetivo: sin cambios (es lo que dice Antonio). Si quiere concretarlo: «Fuerza de bisagra de cadera y cadena posterior a carga baja».",
+          "Progresión: cambiar por «Kettlebell algo más pesada o pausa de 1-2 s abajo sin soltar la posición. Con carga alta pasa a ser otra ficha (High)». Por qué: la actual solo da la salida a High Force; así hay un paso dentro de Low Force, que es la intención de esta ficha.",
+          "Regresión: concretar «desde altura» → «Kettlebell elevada sobre un cajón o step (menos recorrido)».",
+          "Claves técnicas: añadir «Kettlebell entre los pies, cerca del cuerpo». Por qué: alejarla es lo que más carga la lumbar, y la precaución de la ficha es el dolor lumbar.",
+          "Dosis, error común y precauciones: sin cambios.",
+          "Etiquetas: sin cambios.",
+          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar."
+        ]
       },
       "aprobada_por_antonio": null,
       "importada_el": null
