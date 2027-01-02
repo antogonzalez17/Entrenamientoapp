@@ -1,7 +1,7 @@
 {
   "catalogo": "AG Football Performance · ejercicios para la biblioteca de Entrenamientoapp",
   "formato": 1,
-  "actualizado": "2026-12-27",
+  "actualizado": "2027-01-02",
   "valores_permitidos": {
     "estado": [
       "borrador",
@@ -278,6 +278,288 @@
         "archivado_el": null,
         "copia_verificada": false
       }
+    },
+    {
+      "id": "AGFP-0004",
+      "estado": "borrador",
+      "descripcion_antonio": "Estabilidad a una pierna con ojos cerrados y oídos tapados, como activación para mejorar estabilidad del complejo pie-tobillo, rodilla y cadera.",
+      "nombre_es": "Estabilidad unilateral ojos cerrados y oídos tapados (Low)",
+      "nombre_en": "Single-leg stability, eyes closed, ears covered",
+      "pilar": "MD",
+      "zona_corporal": "Pie-tobillo/rodilla/cadera",
+      "patron": "Estabilidad unilateral / propiocepción",
+      "objetivo": "Activación y estabilidad del complejo pie-tobillo, rodilla y cadera",
+      "momento_md": "MD-3/MD-4",
+      "material": [],
+      "nivel": "Iniciación",
+      "dosis": "3 series de 20-30 s por lado, descanso 30-45 s",
+      "claves_tecnicas": [
+        "Ojos cerrados y oídos tapados",
+        "Pie firme, rodilla y cadera alineadas"
+      ],
+      "error_comun": "Apoyar el otro pie o abrir los ojos",
+      "progresion": "Añadir perturbaciones o superficie inestable",
+      "regresion": "Ojos abiertos",
+      "precauciones": "Cerca de un apoyo por si se pierde el equilibrio",
+      "youtube_biblioteca": "https://youtube.com/shorts/idCBk-AbmFo",
+      "youtube_visibilidad": "público",
+      "youtube_short": "https://youtube.com/shorts/6xIL99qzv1w",
+      "app_carpeta": "Fundamentos · Control y activación",
+      "app_etiquetas": [
+        "Tren inferior",
+        "Isométrico",
+        "Low Force"
+      ],
+      "video_madre": {
+        "ubicacion": "drive",
+        "ruta": "AG-FLUJO/2027-01/md-fuerza-sin-impacto/AGFP-0004_estabilidad_unilateral_ojos_cerrados.mp4",
+        "archivado_el": null,
+        "copia_verificada": false
+      },
+      "validacion": {
+        "por": null,
+        "fecha": null,
+        "cambios": []
+      },
+      "aprobada_por_antonio": null,
+      "importada_el": null
+    },
+    {
+      "id": "AGFP-0005",
+      "estado": "borrador",
+      "descripcion_antonio": "Plancha lateral con rodilla y miniband más tracción banda elástica, para glúteo medio y fuerza de abducción de cadera.",
+      "nombre_es": "Plancha lateral con rodilla, miniband y tracción de banda (Low)",
+      "nombre_en": "Side plank with knee, miniband and band pull",
+      "pilar": "MD",
+      "zona_corporal": "Cadera/glúteo medio",
+      "patron": "Plancha lateral / abducción de cadera",
+      "objetivo": "Glúteo medio y fuerza de abducción de cadera",
+      "momento_md": "MD-3/MD-4",
+      "material": [
+        "Miniband",
+        "Banda elástica"
+      ],
+      "nivel": "Iniciación",
+      "dosis": "3 series de 20-30 s por lado, descanso 45-60 s",
+      "claves_tecnicas": [
+        "Apoyo en codo y rodilla",
+        "Tracción con el tren superior y abducción con el inferior",
+        "Cadera alta y tronco alineado"
+      ],
+      "error_comun": "Dejar caer la cadera o girar el tronco",
+      "progresion": "Plancha lateral con piernas extendidas",
+      "regresion": "Sin tracción de banda",
+      "precauciones": "Sin dolor en hombro ni cadera",
+      "youtube_biblioteca": "https://youtube.com/shorts/jbNThZggIXM",
+      "youtube_visibilidad": "público",
+      "youtube_short": "https://youtube.com/shorts/6xIL99qzv1w",
+      "app_carpeta": "Fuerza isométrica",
+      "app_etiquetas": [
+        "Core",
+        "Isométrico",
+        "Low Force"
+      ],
+      "video_madre": {
+        "ubicacion": "drive",
+        "ruta": "AG-FLUJO/2027-01/md-fuerza-sin-impacto/AGFP-0005_plancha_lateral_miniband_traccion.mp4",
+        "archivado_el": null,
+        "copia_verificada": false
+      },
+      "validacion": {
+        "por": null,
+        "fecha": null,
+        "cambios": []
+      },
+      "aprobada_por_antonio": null,
+      "importada_el": null
+    },
+    {
+      "id": "AGFP-0006",
+      "estado": "borrador",
+      "descripcion_antonio": "Sentadilla iso hold en pared con tibia neutra, lo que hace que recaiga la carga más en la cadera.",
+      "nombre_es": "Sentadilla iso hold en pared, tibia neutra (Low)",
+      "nombre_en": "Wall iso squat, neutral tibia",
+      "pilar": "MD",
+      "zona_corporal": "Cadera/cuádriceps/rodilla",
+      "patron": "Sentadilla isométrica",
+      "objetivo": "Sobrecargar sin riesgo cuádriceps y articulación de la rodilla, con la carga en la cadera",
+      "momento_md": "MD-3/MD-4",
+      "material": [
+        "Pared",
+        "Carga externa opcional"
+      ],
+      "nivel": "Iniciación",
+      "dosis": "3 series de 30-45 s, descanso 60 s",
+      "claves_tecnicas": [
+        "Tibia neutra: tobillo y rodilla a la misma altura",
+        "La carga recae más en la cadera y el glúteo",
+        "Espalda apoyada en la pared"
+      ],
+      "error_comun": "Adelantar las rodillas (tibia positiva) o aguantar la respiración",
+      "progresion": "Más carga o más tiempo",
+      "regresion": "Menos flexión de rodilla",
+      "precauciones": "Sin dolor de rodilla",
+      "youtube_biblioteca": "https://youtube.com/shorts/ffDxBf3oono",
+      "youtube_visibilidad": "público",
+      "youtube_short": "https://youtube.com/shorts/6xIL99qzv1w",
+      "app_carpeta": "Fuerza isométrica",
+      "app_etiquetas": [
+        "Tren inferior",
+        "Isométrico",
+        "Low Force"
+      ],
+      "video_madre": {
+        "ubicacion": "drive",
+        "ruta": "AG-FLUJO/2027-01/md-fuerza-sin-impacto/AGFP-0006_sentadilla_iso_pared_tibia_neutra.mp4",
+        "archivado_el": null,
+        "copia_verificada": false
+      },
+      "validacion": {
+        "por": null,
+        "fecha": null,
+        "cambios": []
+      },
+      "aprobada_por_antonio": null,
+      "importada_el": null
+    },
+    {
+      "id": "AGFP-0007",
+      "estado": "borrador",
+      "descripcion_antonio": "Sentadilla iso hold con miniband abriendo y cerrando: mantener activación de cuádriceps fortaleciendo cadera y glúteo.",
+      "nombre_es": "Sentadilla iso hold con miniband abriendo y cerrando (Low)",
+      "nombre_en": "Iso squat with miniband, opening and closing",
+      "pilar": "MD",
+      "zona_corporal": "Cadera/glúteo/cuádriceps",
+      "patron": "Sentadilla isométrica con abducción",
+      "objetivo": "Mantener activación de cuádriceps fortaleciendo cadera y glúteo",
+      "momento_md": "MD-3/MD-4",
+      "material": [
+        "Miniband"
+      ],
+      "nivel": "Iniciación",
+      "dosis": "3 series de 30-45 s abriendo y cerrando, descanso 60 s",
+      "claves_tecnicas": [
+        "Posición iso mantenida mientras se abre y cierra con la miniband",
+        "Rodillas alineadas con los pies"
+      ],
+      "error_comun": "Perder la posición iso o meter las rodillas hacia dentro",
+      "progresion": "Miniband más dura o más tiempo",
+      "regresion": "Sin miniband, solo aguante",
+      "precauciones": "Sin dolor de rodilla ni cadera",
+      "youtube_biblioteca": "https://youtube.com/shorts/8Rjhevby1gk",
+      "youtube_visibilidad": "público",
+      "youtube_short": "https://youtube.com/shorts/6xIL99qzv1w",
+      "app_carpeta": "Fuerza isométrica",
+      "app_etiquetas": [
+        "Tren inferior",
+        "Isométrico",
+        "Low Force"
+      ],
+      "video_madre": {
+        "ubicacion": "drive",
+        "ruta": "AG-FLUJO/2027-01/md-fuerza-sin-impacto/AGFP-0007_sentadilla_iso_miniband.mp4",
+        "archivado_el": null,
+        "copia_verificada": false
+      },
+      "validacion": {
+        "por": null,
+        "fecha": null,
+        "cambios": []
+      },
+      "aprobada_por_antonio": null,
+      "importada_el": null
+    },
+    {
+      "id": "AGFP-0008",
+      "estado": "borrador",
+      "descripcion_antonio": "Zancada iso hold con talón elevado: isométricos sin riesgo, buena activación y trabajo del complejo sóleo-gemelo. El vídeo muestra toma frontal y lateral.",
+      "nombre_es": "Zancada iso hold con talón elevado (Low)",
+      "nombre_en": "Iso lunge, heel raised",
+      "pilar": "MD",
+      "zona_corporal": "Sóleo/gemelo/cadera",
+      "patron": "Zancada isométrica",
+      "objetivo": "Isométrico sin riesgo con buena activación y trabajo del complejo sóleo-gemelo",
+      "momento_md": "MD-3/MD-4",
+      "material": [],
+      "nivel": "Iniciación",
+      "dosis": "3 series de 20-30 s por lado, descanso 45-60 s",
+      "claves_tecnicas": [
+        "Talón elevado mantenido",
+        "Tronco erguido y pelvis nivelada"
+      ],
+      "error_comun": "Apoyar el talón o inclinarse hacia delante",
+      "progresion": "Más tiempo o carga externa",
+      "regresion": "Talón apoyado",
+      "precauciones": "Sin dolor en Aquiles ni rodilla",
+      "youtube_biblioteca": "https://youtube.com/shorts/dAvIspRzPe4",
+      "youtube_visibilidad": "público",
+      "youtube_short": "https://youtube.com/shorts/6xIL99qzv1w",
+      "app_carpeta": "Fuerza isométrica",
+      "app_etiquetas": [
+        "Tren inferior",
+        "Isométrico",
+        "Low Force"
+      ],
+      "video_madre": {
+        "ubicacion": "drive",
+        "ruta": "AG-FLUJO/2027-01/md-fuerza-sin-impacto/AGFP-0008_zancada_iso_talon_elevado.mp4",
+        "archivado_el": null,
+        "copia_verificada": false
+      },
+      "validacion": {
+        "por": null,
+        "fecha": null,
+        "cambios": []
+      },
+      "aprobada_por_antonio": null,
+      "importada_el": null
+    },
+    {
+      "id": "AGFP-0009",
+      "estado": "borrador",
+      "descripcion_antonio": "Peso muerto con kettlebell: expresión de fuerza principal o aplicada. Antonio confirmó Low Force el 2027-01-02.",
+      "nombre_es": "Peso muerto con kettlebell (Low)",
+      "nombre_en": "Kettlebell deadlift",
+      "pilar": "MD",
+      "zona_corporal": "Cadena posterior/cadera",
+      "patron": "Bisagra de cadera",
+      "objetivo": "Expresión de fuerza aplicada",
+      "momento_md": "MD-3/MD-4",
+      "material": [
+        "Kettlebell"
+      ],
+      "nivel": "Iniciación",
+      "dosis": "3 series de 6-8 repeticiones, descanso 60-90 s",
+      "claves_tecnicas": [
+        "Bisagra de cadera, espalda neutra",
+        "Empujar el suelo y terminar de pie apretando glúteo"
+      ],
+      "error_comun": "Redondear la espalda o convertirlo en sentadilla",
+      "progresion": "Más carga (pasaría a High Force, otra ficha)",
+      "regresion": "Menos carga o desde altura",
+      "precauciones": "Sin dolor lumbar",
+      "youtube_biblioteca": "https://youtube.com/shorts/UukBhgvCCNg",
+      "youtube_visibilidad": "público",
+      "youtube_short": "https://youtube.com/shorts/6xIL99qzv1w",
+      "app_carpeta": "Fuerza principal",
+      "app_etiquetas": [
+        "Tren inferior",
+        "Dinámico",
+        "Low Force"
+      ],
+      "video_madre": {
+        "ubicacion": "drive",
+        "ruta": "AG-FLUJO/2027-01/md-fuerza-sin-impacto/AGFP-0009_peso_muerto_kettlebell.mp4",
+        "archivado_el": null,
+        "copia_verificada": false
+      },
+      "validacion": {
+        "por": null,
+        "fecha": null,
+        "cambios": []
+      },
+      "aprobada_por_antonio": null,
+      "importada_el": null
     }
   ]
 }
