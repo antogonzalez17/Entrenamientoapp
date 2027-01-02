@@ -219,3 +219,11 @@ trabajo compartido»).
   biblioteca. Ya están en `valores_permitidos.app_etiquetas`. En el
   nombre del ejercicio va la forma corta: «Sentadilla pesada (High)».
   Ver `videos-ag/CHULETA-CLASIFICACION.md`.
+
+## 2027-01-02 — Botón «Catálogo AG» publicado y 11 carpetas creadas
+
+- La tanda de enero ya está en la app (PR #35): a partir de ahora las
+  fichas aprobadas se importan con el botón «📚 Catálogo AG» en
+  Ejercicios, no con archivos para «Restaurar copia».
+- Antonio ha creado a mano en la app las 11 carpetas, escritas igual que
+  en `valores_permitidos.app_carpeta`. Las 10 nuevas están vacías.
