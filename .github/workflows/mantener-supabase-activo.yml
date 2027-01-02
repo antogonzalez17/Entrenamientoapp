@@ -1,6 +1,6 @@
 # Evita que Supabase pause el proyecto gratuito por inactividad.
-# Dos veces por semana hace una consulta pequeña a la base de datos, como si
-# alguien abriera la app. No cambia ningún dato.
+# Dos veces por semana hace una comprobación pequeña en la base de datos,
+# como si alguien abriera la app. No cambia ningún dato ni enseña ninguno.
 # La URL y la clave pública se leen de index.html, así que si cambian allí,
 # este aviso las sigue sin tocar nada.
 name: Mantener Supabase activo
@@ -20,10 +20,18 @@ jobs:
           URL=$(grep -oE "SUPABASE_URL = '[^']+'" index.html | cut -d"'" -f2)
           KEY=$(grep -oE "SUPABASE_KEY = '[^']+'" index.html | cut -d"'" -f2)
           if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "No encuentro la URL o la clave de Supabase en index.html"; exit 1; fi
-          # Consulta de solo lectura (sin sesión, las reglas de seguridad devuelven una lista vacía)
-          code=$(curl -s -o respuesta.txt -w "%{http_code}" \
+          # Ping de solo lectura que toca la base de datos sin enseñar datos:
+          # se comprueba un código de invitación de entrenador que no existe y
+          # Supabase responde «no_valida». Es la misma función pública que usa
+          # la pantalla de registro (check_coach_invite, supabase/4-...sql).
+          # Antes se consultaba la tabla app_data sin sesión, pero Supabase
+          # ahora responde 401 «permission denied» al rol anónimo, y no se
+          # quiere abrir ningún permiso de lectura sobre los datos.
+          code=$(curl -s -o respuesta.txt -w "%{http_code}" -X POST \
             -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
-            "$URL/rest/v1/app_data?select=key&limit=1")
+            -H "Content-Type: application/json" \
+            -d '{"p_code":"ping-mantener-activo-no-existe"}' \
+            "$URL/rest/v1/rpc/check_coach_invite")
           echo "Respuesta de Supabase: $code"
           cat respuesta.txt; echo
           if [ "$code" != "200" ]; then
