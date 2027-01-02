@@ -27,9 +27,12 @@ varios entrenadores independientes, cada uno con su propio equipo.
   - Login con email + contraseña (confirmación de email desactivada para
     que el registro sea inmediato).
   - Plan gratuito: Supabase pausa el proyecto tras ~1 semana sin uso. El
-    workflow `.github/workflows/mantener-supabase-activo.yml` hace una
-    consulta de solo lectura lunes y jueves para evitarlo (lee URL y clave
-    de `index.html`). Ojo: GitHub desactiva los workflows programados de un
+    workflow `.github/workflows/mantener-supabase-activo.yml` hace un
+    ping de solo lectura lunes y jueves para evitarlo (lee URL y clave
+    de `index.html`): comprueba un código de invitación inexistente con
+    la función pública `check_coach_invite`, que toca la base de datos y
+    responde «no_valida» sin enseñar datos. No consultar tablas sin
+    sesión: Supabase responde 401 al rol anónimo y no se abren permisos. Ojo: GitHub desactiva los workflows programados de un
     repo público tras 60 días sin cambios; se reactiva en la pestaña Actions.
 
 ## Modelo de datos (Supabase)

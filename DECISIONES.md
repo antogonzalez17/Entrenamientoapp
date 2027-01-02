@@ -93,3 +93,17 @@ compartido») y el sistema de carga en
 - Readiness: además de la gráfica de 28 días, una vista semana a semana
   con la puntuación de cada día; al pulsar un día se ven sus 6 respuestas.
 - Solo muestran datos: no cambia ningún cálculo ni aviso.
+
+## 2027-01-02 — Arreglo del ping «Mantener Supabase activo»
+
+- El workflow que evita que Supabase pause el proyecto gratuito fallaba
+  desde el 24 dic 2026: consultaba la tabla `app_data` sin sesión y
+  Supabase responde 401 «permission denied for table app_data» al rol
+  anónimo (los permisos están más cerrados que cuando se creó).
+- Arreglo aprobado por Antonio: el ping ahora comprueba un código de
+  invitación de entrenador que no existe con la función pública
+  `check_coach_invite` (la de la pantalla de registro). Toca la base de
+  datos, responde «no_valida» y no enseña ni cambia ningún dato.
+- No se abre ningún permiso de lectura anónimo sobre las tablas ni se
+  toca RLS. Verificado antes de la PR: la petición equivalente responde
+  200 «no_valida».
