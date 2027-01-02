@@ -281,7 +281,7 @@
     },
     {
       "id": "AGFP-0004",
-      "estado": "validada",
+      "estado": "aprobada",
       "descripcion_antonio": "Estabilidad a una pierna con ojos cerrados y oídos tapados, como activación para mejorar estabilidad del complejo pie-tobillo, rodilla y cadera.",
       "nombre_es": "Estabilidad unilateral ojos cerrados y oídos tapados (Low)",
       "nombre_en": "Single-leg stability, eyes closed, ears covered",
@@ -332,12 +332,12 @@
           "Aplicados el 2027-01-02: Antonio aceptó todos los cambios propuestos. Nivel: se deja «Iniciación», ya que la ficha lleva la regresión por pasos."
         ]
       },
-      "aprobada_por_antonio": null,
+      "aprobada_por_antonio": "2027-01-02",
       "importada_el": null
     },
     {
       "id": "AGFP-0005",
-      "estado": "validada",
+      "estado": "aprobada",
       "descripcion_antonio": "Plancha lateral con rodilla y miniband más tracción banda elástica, para glúteo medio y fuerza de abducción de cadera.",
       "nombre_es": "Plancha lateral con rodilla, miniband y tracción de banda (Low)",
       "nombre_en": "Side plank with knee, miniband and band pull",
@@ -390,12 +390,12 @@
           "Aplicados el 2027-01-02: Antonio aceptó todos los cambios propuestos."
         ]
       },
-      "aprobada_por_antonio": null,
+      "aprobada_por_antonio": "2027-01-02",
       "importada_el": null
     },
     {
       "id": "AGFP-0006",
-      "estado": "validada",
+      "estado": "aprobada",
       "descripcion_antonio": "Sentadilla iso hold en pared con tibia neutra, lo que hace que recaiga la carga más en la cadera.",
       "nombre_es": "Sentadilla iso hold en pared, tibia neutra (Low)",
       "nombre_en": "Wall iso squat, neutral tibia",
@@ -447,12 +447,12 @@
           "Aplicados el 2027-01-02: Antonio aceptó todos los cambios propuestos."
         ]
       },
-      "aprobada_por_antonio": null,
+      "aprobada_por_antonio": "2027-01-02",
       "importada_el": null
     },
     {
       "id": "AGFP-0007",
-      "estado": "validada",
+      "estado": "aprobada",
       "descripcion_antonio": "Sentadilla iso hold con miniband abriendo y cerrando: mantener activación de cuádriceps fortaleciendo cadera y glúteo.",
       "nombre_es": "Sentadilla iso hold con miniband abriendo y cerrando (Low)",
       "nombre_en": "Iso squat with miniband, opening and closing",
@@ -504,12 +504,12 @@
           "Aplicados el 2027-01-02: Antonio aceptó todos los cambios propuestos."
         ]
       },
-      "aprobada_por_antonio": null,
+      "aprobada_por_antonio": "2027-01-02",
       "importada_el": null
     },
     {
       "id": "AGFP-0008",
-      "estado": "validada",
+      "estado": "aprobada",
       "descripcion_antonio": "Zancada iso hold con talón elevado: isométricos sin riesgo, buena activación y trabajo del complejo sóleo-gemelo. El vídeo muestra toma frontal y lateral.",
       "nombre_es": "Zancada iso hold con talón elevado (Low)",
       "nombre_en": "Iso lunge, heel raised",
@@ -559,12 +559,12 @@
           "Aplicados el 2027-01-02: Antonio aceptó todos los cambios propuestos."
         ]
       },
-      "aprobada_por_antonio": null,
+      "aprobada_por_antonio": "2027-01-02",
       "importada_el": null
     },
     {
       "id": "AGFP-0009",
-      "estado": "validada",
+      "estado": "aprobada",
       "descripcion_antonio": "Peso muerto con kettlebell: expresión de fuerza principal o aplicada. Antonio confirmó Low Force el 2027-01-02.",
       "nombre_es": "Peso muerto con kettlebell (Low)",
       "nombre_en": "Kettlebell deadlift",
@@ -617,7 +617,7 @@
           "Aplicados el 2027-01-02: Antonio aceptó todos los cambios propuestos. El objetivo se deja como lo escribió Antonio."
         ]
       },
-      "aprobada_por_antonio": null,
+      "aprobada_por_antonio": "2027-01-02",
       "importada_el": null
     }
   ]
