@@ -281,7 +281,7 @@
     },
     {
       "id": "AGFP-0004",
-      "estado": "borrador",
+      "estado": "validada",
       "descripcion_antonio": "Estabilidad a una pierna con ojos cerrados y oídos tapados, como activación para mejorar estabilidad del complejo pie-tobillo, rodilla y cadera.",
       "nombre_es": "Estabilidad unilateral ojos cerrados y oídos tapados (Low)",
       "nombre_en": "Single-leg stability, eyes closed, ears covered",
@@ -295,11 +295,12 @@
       "dosis": "3 series de 20-30 s por lado, descanso 30-45 s",
       "claves_tecnicas": [
         "Ojos cerrados y oídos tapados",
-        "Pie firme, rodilla y cadera alineadas"
+        "Pie firme, rodilla y cadera alineadas",
+        "Rodilla ligeramente flexionada, no bloqueada"
       ],
       "error_comun": "Apoyar el otro pie o abrir los ojos",
       "progresion": "Añadir perturbaciones o superficie inestable",
-      "regresion": "Ojos abiertos",
+      "regresion": "Quitar una restricción cada vez: primero oídos libres, después ojos abiertos",
       "precauciones": "Cerca de un apoyo por si se pierde el equilibrio",
       "youtube_biblioteca": "https://youtube.com/shorts/idCBk-AbmFo",
       "youtube_visibilidad": "público",
@@ -327,7 +328,8 @@
           "Nivel: con ojos cerrados y oídos tapados a la vez, «Iniciación» puede quedarse alto para quien empieza. Propuesta: dejar «Iniciación» solo si se usa la regresión; si no, «Intermedio». Lo decide Antonio.",
           "Error común, progresión y precauciones: sin cambios.",
           "Etiquetas: sin cambios (Tren inferior + Isométrico + Low Force).",
-          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar."
+          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar.",
+          "Aplicados el 2027-01-02: Antonio aceptó todos los cambios propuestos. Nivel: se deja «Iniciación», ya que la ficha lleva la regresión por pasos."
         ]
       },
       "aprobada_por_antonio": null,
@@ -335,7 +337,7 @@
     },
     {
       "id": "AGFP-0005",
-      "estado": "borrador",
+      "estado": "validada",
       "descripcion_antonio": "Plancha lateral con rodilla y miniband más tracción banda elástica, para glúteo medio y fuerza de abducción de cadera.",
       "nombre_es": "Plancha lateral con rodilla, miniband y tracción de banda (Low)",
       "nombre_en": "Side plank with knee, miniband and band pull",
@@ -349,10 +351,10 @@
         "Banda elástica"
       ],
       "nivel": "Iniciación",
-      "dosis": "3 series de 20-30 s por lado, descanso 45-60 s",
+      "dosis": "3 series de 20-30 s por lado haciendo aperturas a ritmo controlado sin perder la plancha, descanso 45-60 s",
       "claves_tecnicas": [
-        "Apoyo en codo y rodilla",
-        "Tracción con el tren superior y abducción con el inferior",
+        "Apoyo en codo (bajo el hombro) y rodilla de abajo",
+        "Tracción con el tren superior y aperturas de cadera con el inferior, sin que baje la cadera",
         "Cadera alta y tronco alineado"
       ],
       "error_comun": "Dejar caer la cadera o girar el tronco",
@@ -365,6 +367,7 @@
       "app_carpeta": "Fuerza isométrica",
       "app_etiquetas": [
         "Core",
+        "Tren inferior",
         "Isométrico",
         "Low Force"
       ],
@@ -383,7 +386,8 @@
           "Claves técnicas: cambiar «Apoyo en codo y rodilla» por «Apoyo en codo (bajo el hombro) y rodilla de abajo». Por qué: el codo fuera de la línea del hombro es lo que suele dar molestias en el hombro, que es justo la precaución de la ficha.",
           "Dosis, error común, progresión, regresión y precauciones: sin cambios.",
           "Etiquetas: añadir «Tren inferior» → «Core, Tren inferior, Isométrico, Low Force». Por qué: el objetivo es glúteo medio y abducción de cadera (zona = cadera); con solo «Core», al filtrar por tren inferior no saldría.",
-          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar."
+          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar.",
+          "Aplicados el 2027-01-02: Antonio aceptó todos los cambios propuestos."
         ]
       },
       "aprobada_por_antonio": null,
@@ -391,14 +395,14 @@
     },
     {
       "id": "AGFP-0006",
-      "estado": "borrador",
+      "estado": "validada",
       "descripcion_antonio": "Sentadilla iso hold en pared con tibia neutra, lo que hace que recaiga la carga más en la cadera.",
       "nombre_es": "Sentadilla iso hold en pared, tibia neutra (Low)",
       "nombre_en": "Wall iso squat, neutral tibia",
       "pilar": "MD",
       "zona_corporal": "Cadera/cuádriceps/rodilla",
       "patron": "Sentadilla isométrica",
-      "objetivo": "Sobrecargar sin riesgo cuádriceps y articulación de la rodilla, con la carga en la cadera",
+      "objetivo": "Fuerza isométrica de cadera y glúteo con menos carga sobre la rodilla",
       "momento_md": "MD-3/MD-4",
       "material": [
         "Pared",
@@ -407,7 +411,7 @@
       "nivel": "Iniciación",
       "dosis": "3 series de 30-45 s, descanso 60 s",
       "claves_tecnicas": [
-        "Tibia neutra: tobillo y rodilla a la misma altura",
+        "Tibia vertical: la rodilla justo encima del tobillo",
         "La carga recae más en la cadera y el glúteo",
         "Espalda apoyada en la pared"
       ],
@@ -439,7 +443,8 @@
           "Claves técnicas: corregir «Tibia neutra: tobillo y rodilla a la misma altura» por «Tibia vertical: la rodilla justo encima del tobillo». Por qué: tobillo y rodilla nunca están a la misma altura; lo que define la tibia neutra es que la rodilla no pase por delante del tobillo.",
           "Dosis, error común, progresión, regresión y precauciones: sin cambios.",
           "Etiquetas: sin cambios.",
-          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar."
+          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar.",
+          "Aplicados el 2027-01-02: Antonio aceptó todos los cambios propuestos."
         ]
       },
       "aprobada_por_antonio": null,
@@ -447,7 +452,7 @@
     },
     {
       "id": "AGFP-0007",
-      "estado": "borrador",
+      "estado": "validada",
       "descripcion_antonio": "Sentadilla iso hold con miniband abriendo y cerrando: mantener activación de cuádriceps fortaleciendo cadera y glúteo.",
       "nombre_es": "Sentadilla iso hold con miniband abriendo y cerrando (Low)",
       "nombre_en": "Iso squat with miniband, opening and closing",
@@ -460,10 +465,11 @@
         "Miniband"
       ],
       "nivel": "Iniciación",
-      "dosis": "3 series de 30-45 s abriendo y cerrando, descanso 60 s",
+      "dosis": "3 series de 30-45 s abriendo y cerrando a ritmo controlado (1 s abrir, 1 s cerrar), descanso 60 s",
       "claves_tecnicas": [
         "Posición iso mantenida mientras se abre y cierra con la miniband",
-        "Rodillas alineadas con los pies"
+        "Rodillas alineadas con los pies",
+        "La altura de la sentadilla no cambia al abrir y cerrar"
       ],
       "error_comun": "Perder la posición iso o meter las rodillas hacia dentro",
       "progresion": "Miniband más dura o más tiempo",
@@ -494,7 +500,8 @@
           "Respuesta de Antonio (2027-01-02): es libre, sin pared. Material sin cambios (solo miniband).",
           "Error común, progresión, regresión y precauciones: sin cambios.",
           "Etiquetas: sin cambios (el trabajo principal es el aguante; las aperturas son el añadido).",
-          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar."
+          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar.",
+          "Aplicados el 2027-01-02: Antonio aceptó todos los cambios propuestos."
         ]
       },
       "aprobada_por_antonio": null,
@@ -502,21 +509,22 @@
     },
     {
       "id": "AGFP-0008",
-      "estado": "borrador",
+      "estado": "validada",
       "descripcion_antonio": "Zancada iso hold con talón elevado: isométricos sin riesgo, buena activación y trabajo del complejo sóleo-gemelo. El vídeo muestra toma frontal y lateral.",
       "nombre_es": "Zancada iso hold con talón elevado (Low)",
       "nombre_en": "Iso lunge, heel raised",
       "pilar": "MD",
       "zona_corporal": "Sóleo/gemelo/cadera",
       "patron": "Zancada isométrica",
-      "objetivo": "Isométrico sin riesgo con buena activación y trabajo del complejo sóleo-gemelo",
+      "objetivo": "Isométrico de bajo impacto con buena activación y trabajo del complejo sóleo-gemelo",
       "momento_md": "MD-3/MD-4",
       "material": [],
       "nivel": "Iniciación",
       "dosis": "3 series de 20-30 s por lado, descanso 45-60 s",
       "claves_tecnicas": [
-        "Talón elevado mantenido",
-        "Tronco erguido y pelvis nivelada"
+        "Talón del pie delantero elevado y mantenido",
+        "Tronco erguido y pelvis nivelada",
+        "Rodilla delantera en la línea del pie"
       ],
       "error_comun": "Apoyar el talón o inclinarse hacia delante",
       "progresion": "Más tiempo o carga externa",
@@ -547,7 +555,8 @@
           "Claves técnicas: añadir «Rodilla delantera en la línea del pie». Por qué: con el talón elevado la rodilla tiende a irse hacia dentro.",
           "Dosis, error común, progresión, regresión y precauciones: sin cambios.",
           "Etiquetas: sin cambios.",
-          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar."
+          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar.",
+          "Aplicados el 2027-01-02: Antonio aceptó todos los cambios propuestos."
         ]
       },
       "aprobada_por_antonio": null,
@@ -555,7 +564,7 @@
     },
     {
       "id": "AGFP-0009",
-      "estado": "borrador",
+      "estado": "validada",
       "descripcion_antonio": "Peso muerto con kettlebell: expresión de fuerza principal o aplicada. Antonio confirmó Low Force el 2027-01-02.",
       "nombre_es": "Peso muerto con kettlebell (Low)",
       "nombre_en": "Kettlebell deadlift",
@@ -571,11 +580,12 @@
       "dosis": "3 series de 6-8 repeticiones, descanso 60-90 s",
       "claves_tecnicas": [
         "Bisagra de cadera, espalda neutra",
-        "Empujar el suelo y terminar de pie apretando glúteo"
+        "Empujar el suelo y terminar de pie apretando glúteo",
+        "Kettlebell entre los pies, cerca del cuerpo"
       ],
       "error_comun": "Redondear la espalda o convertirlo en sentadilla",
-      "progresion": "Más carga (pasaría a High Force, otra ficha)",
-      "regresion": "Menos carga o desde altura",
+      "progresion": "Kettlebell algo más pesada o pausa de 1-2 s abajo sin soltar la posición. Con carga alta pasa a ser otra ficha (High)",
+      "regresion": "Kettlebell elevada sobre un cajón o step (menos recorrido)",
       "precauciones": "Sin dolor lumbar",
       "youtube_biblioteca": "https://youtube.com/shorts/UukBhgvCCNg",
       "youtube_visibilidad": "público",
@@ -603,7 +613,8 @@
           "Claves técnicas: añadir «Kettlebell entre los pies, cerca del cuerpo». Por qué: alejarla es lo que más carga la lumbar, y la precaución de la ficha es el dolor lumbar.",
           "Dosis, error común y precauciones: sin cambios.",
           "Etiquetas: sin cambios.",
-          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar."
+          "Vídeo madre: ruta por paquete correcta (AG-FLUJO/2027-01/md-fuerza-sin-impacto/). Pendiente archivarlo y marcar copia_verificada antes de importar.",
+          "Aplicados el 2027-01-02: Antonio aceptó todos los cambios propuestos. El objetivo se deja como lo escribió Antonio."
         ]
       },
       "aprobada_por_antonio": null,
